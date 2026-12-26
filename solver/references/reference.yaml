@@ -1,0 +1,71 @@
+version: 1
+redistribution: links_only
+cases:
+  nonaka:
+    source: https://gdtk.uqcloud.net/docs/eilmer/gallery-of-examples-v4/
+    locator: "8.1, Nonaka et al. 2000 figure 10"
+    geometry: sphere
+    radius_m: 0.007
+    speed_m_s: 3490
+    pressure_Pa: 4850
+    assumed_temperature_K: 293
+    mass: {N2: 0.767, O2: 0.233}
+    wall: {assumed_T_K: 300, assumed_Tv_K: 300, assumed_catalysis: none}
+    target: [shock_standoff_over_radius, shock_shape]
+    status: blocked_original_scaled_contour_and_uncertainty
+    preliminary_comparison: reports/NONAKA.md
+    probes: null
+    measurement_error: null
+    digitization_error: null
+  flat_plate:
+    source: https://www.grc.nasa.gov/WWW/wind/valid/fplam/fplam.html
+    locator: Table 1
+    freestream: {mach: 0.1, pressure_psia: 6, temperature_R: 700, alpha_deg: 0}
+    geometry: plate
+    target: [velocity_profile, local_skin_friction]
+    status: inlet_verified_profile_pending
+    wall: null
+    probes: null
+    measurement_error: null
+    digitization_error: null
+  wieting:
+    source: https://ntrs.nasa.gov/citations/19870055761
+    locator: AIAA 87-1511
+    geometry: cylinder
+    target: [undisturbed_pressure, undisturbed_heat_flux]
+    status: blocked_no_download_at_record
+    run: null
+    wall: null
+    probes: null
+    measurement_error: null
+    digitization_error: null
+  ram_c_ii:
+    source: https://ntrs.nasa.gov/citations/19720011555
+    locator: "Tables I and II, Fig. 4, Fig. 21 (PDF pp. 105-106)"
+    geometry: axisymmetric_tangent_sphere_cone
+    radius_m: 0.1524
+    length_m: 1.2954
+    half_angle_deg: 9
+    target: log10_ne_at_probe_m_minus3
+    status: preliminary_readout_not_validated
+    run: [225000, 230000, 235000]
+    plotted_units: ft
+    correction_m: 365.8
+    correction_m_s: 18
+    wall: assumed_non_catalytic_no_slip_1500K
+    probes: {station_m: 1.234, standoff_cm: [0.96, 1.84, 2.70, 3.58, 4.46, 5.34, 6.20, 7.08]}
+    measurement_error: null
+    digitization_error: null
+    readout: ramc21.csv
+    notes: ../reports/RAMC.md
+  biconic:
+    source: https://ntrs.nasa.gov/citations/19830018879
+    locator: NASA TM 84667
+    geometry: 13/7 deg straight biconic
+    target: [windward_heat_flux, leeward_heat_flux, peak_position]
+    status: pending_air_laminar_nonzero_incidence_run_selection
+    run: null
+    wall: null
+    probes: null
+    measurement_error: null
+    digitization_error: null

@@ -1,0 +1,17 @@
+name: local-size tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 3 * * *'
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        preset: [release, sanitize]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libhdf5-dev python3-vtk9 python3-h5py python3-pytest python3-yaml
+      - run: PATH=/usr/bin:$PATH bash scripts/verify.sh ${{ matrix.preset }}

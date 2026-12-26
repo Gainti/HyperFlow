@@ -1,0 +1,31 @@
+from test_flow import case,state
+from channel import channel
+from hf import *
+
+
+def test_couette(tmp_path):
+    mesh=tmp_path/'couette.msh'
+    channel(mesh,1,10)
+    d=tmp_path/'couette'
+    f=case(tmp_path,mesh=str(mesh),initial=[1,0,0,0,287.05*300],steps=8000,
+           scheme='lu-sgs',mu=10,k=10045,wall_T=300,lid=1,flux='hllc',cfl=1,
+           boundaries=dict(top='wall',bottom='wall',left='outlet',right='outlet'))
+    run('solve',f,d)
+    u=state(d)
+    err=max(abs(u[:,1]/u[:,0]-(np.arange(10)+.5)/10))
+    print('Couette Linf',err)
+    assert err<1e-5
+
+
+def test_balance(tmp_path):
+    mesh=tmp_path/'box.msh'
+    channel(mesh,1,10)
+    d=tmp_path/'box'
+    f=case(tmp_path,mesh=str(mesh),initial=[1,0,0,0,287.05*310],steps=1,
+           mu=1,k=1000,wall_T=300,flux='hllc',
+           boundaries=dict(top='wall',bottom='wall',left='slip',right='slip'))
+    run('solve',f,d)
+    q=np.loadtxt(d/'wall.csv',delimiter=',',skiprows=1)
+    t=np.loadtxt(d/'history.csv',delimiter=',',skiprows=1)[1]
+    loss=287.05*310/.4-state(d)[:,4].mean()
+    np.testing.assert_allclose(loss,t*(q[:,1]*q[:,2]).sum(),rtol=1e-9)

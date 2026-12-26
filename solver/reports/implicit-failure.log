@@ -1,0 +1,11 @@
+partial 5.30133e-140  9.86707e-86 1.13572e-139    0.0440551    0.0133831            0            0            0            0            0      3.73556 residual  -2.7101e-141  -4.76729e-87 -5.80461e-141  -3.13984e-08  -9.53823e-09             0             0             0             0             0  -2.66204e-06
+1   0.0574382     200.454 0.000738042           0      344652
+positivity
+Traceback (most recent call last):
+  File "/home/lps/project/HyperFlow/solver/python/hf.py", line 186, in <module>
+    run(a.cmd,a.case,a.o,a.source,a.ranks)
+  File "/home/lps/project/HyperFlow/solver/python/hf.py", line 164, in run
+    subprocess.run([binary,'input.h5'],cwd=dest,check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/home/lps/project/HyperFlow/solver/build/flow'), 'input.h5']' returned non-zero exit status 1.

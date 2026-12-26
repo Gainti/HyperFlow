@@ -1,0 +1,10 @@
+version: 1
+experimental: {frozen: false, status: blocked_missing_uncertainties}
+code:
+  temperature_roundtrip_relative: 1.0e-9
+  smooth_L1_order: 1.8
+  debug_steady:
+    residual_relative_to_peak: 1.0e-6
+    relative_budget: 1.0e-5
+    window: 200
+    relative_drift: 1.0e-4

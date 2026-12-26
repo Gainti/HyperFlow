@@ -1,0 +1,58 @@
+1 steps 0.00112209 s
+1 steps 0.00085195 s
+1 steps 0.000860383 s
+smooth interior L1 [0.010645372908612909, 0.002607421739587439, 0.0006459540807389931] [2.02953063 2.01312044]
+.1 steps 0.000829859 s
+1 steps 0.000781917 s
+1 steps 0.00107305 s
+smooth interior L1 [0.011594427641886907, 0.004991792033317147, 0.009009456467561917] [ 1.21580187 -0.85188224]
+F1 steps 0.000747908 s
+1 steps 0.00122192 s
+1 steps 0.00131358 s
+smooth interior L1 [0.010645372908613107, 0.0026074217395877686, 0.000679644596428687] [2.02953063 1.93977153]
+.
+=================================== FAILURES ===================================
+__________________________ test_smooth[axisymmetric] ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-lps/pytest-17/test_smooth_axisymmetric_0')
+geometry = 'axisymmetric'
+
+    @pytest.mark.parametrize('geometry',['planar','axisymmetric','3d'])
+    def test_smooth(tmp_path,geometry):
+        # d(rho)/dt = -u d(rho)/dx for a smooth advected entropy wave.
+        errors=[]
+        for n in [40,80,160]:
+            mesh=tmp_path/f'smooth{n}.msh'
+            channel(mesh,n)
+            d=tmp_path/str(n)
+            d.mkdir()
+            bc=dict(top='slip',bottom='slip',left='outlet',right='outlet')
+            if geometry=='axisymmetric':
+                bc['bottom']='axis'
+            if geometry=='3d':
+                from extrude import extrude
+                target=tmp_path/f'prisms{n}.msh'
+                extrude(mesh,target,1.)
+                mesh=target
+                bc['ends']='slip'
+            f=case(tmp_path,mesh=str(mesh),geometry=geometry,initial=[1,1,0,0,1],steps=1,order=2,flux='hllc',boundaries=bc)
+            prepare(f,d,'solve')
+            with h5py.File(d/'input.h5','r+') as h:
+                x=h['cells'][:,0]
+                u=1+.2*np.sin(2*np.pi*x)*np.sinc(1/n)
+                h['initial'][:,0]=u
+            subprocess.run([binary,'input.h5'],cwd=d,check=True)
+            with h5py.File(d/'latest.h5') as h:
+                rate=(h['U'][:,0]-u)/h['state'][1,0]
+            exact=-.4*np.pi*np.cos(2*np.pi*x)*np.sinc(1/n)
+            errors.append(np.mean(abs(rate[2:-2]-exact[2:-2])))
+        order=np.log2(np.array(errors[:-1])/errors[1:])
+        print('smooth interior L1',errors,order)
+>       assert min(order)>=1.8
+E       assert -0.8518822418811439 >= 1.8
+E        +  where -0.8518822418811439 = min(array([ 1.21580187, -0.85188224]))
+
+tests/test_flow.py:164: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_flow.py::test_smooth[axisymmetric] - assert -0.851882241881...
+1 failed, 2 passed, 12 deselected in 0.91s

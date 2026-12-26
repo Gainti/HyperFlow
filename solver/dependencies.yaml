@@ -1,0 +1,18 @@
+environment: Ubuntu 24.04 x86_64
+compiler: GCC 13.3.0
+libraries:
+  eigen: {version: 3.4.0, license: MPL-2.0, use: algebra}
+  hdf5: {version: 1.10.10, license: HDF5, use: serial_cpp}
+  mutation: {commit: 40267651f7057609f8b1e9fb9de9b0764befc9a1, license: LGPL-3.0, use: RRHO_transport}
+  gdtk: {commit: 65ea885bc0a24fb8bc962b739329caa87f5dd922, license: GPL-3.0-or-later, use: external_parameter_inputs}
+  sundials: {version: 6.4.1, license: BSD-3-Clause, use: CVODE}
+  mpi: {version: MPICH-5.0.1, license: MPICH, use: halo_exchange}
+  metis: {version: 5.1.0, license: Apache-2.0, use: cell_partition}
+python:
+  numpy: [1.26.4, BSD-3-Clause]
+  h5py: [3.10.0, BSD-3-Clause]
+  pytest: [7.4.4, MIT]
+  PyYAML: [6.0.1, MIT]
+  vtk: [9.1.0, BSD-3-Clause]
+  matplotlib: [3.6.3, Matplotlib]
+publication: pending_owner_license_attribution_and_dependency_review

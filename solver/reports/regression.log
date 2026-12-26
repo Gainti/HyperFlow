@@ -1,0 +1,105 @@
+[ 12%] Built target air_probe
+[ 18%] Building CXX object CMakeFiles/flow.dir/src/main.cpp.o
+[ 31%] Built target partition
+[ 37%] Building CXX object CMakeFiles/flow_mpi.dir/src/main.cpp.o
+[ 43%] Linking CXX executable flow_mpi
+[ 43%] Built target flow_mpi
+[ 56%] Built target reactor
+[ 68%] Built target rates
+[ 87%] Built target diffusion_check
+[ 93%] Linking CXX executable flow
+[100%] Built target flow
+.3 steps 0.000962225 s
+.3 steps 0.00119487 s
+.3 steps 0.000818767 s
+.3 steps 0.000859009 s
+.3 steps 0.000913459 s
+.3 steps 0.000907409 s
+.3 steps 0.00120129 s
+.3 steps 0.00097625 s
+.3 steps 0.000845442 s
+.3 steps 0.00089705 s
+.3 steps 0.000864783 s
+.3 steps 0.000844433 s
+.7 steps 0.000950766 s
+react [  5836.48234731   3827.41233528 168423.5103238       0.
+      0.        ] [[7.e+00]
+ [1.e-07]]
+.10 steps 0.0305728 s
+{'method': 'peak pressure gradient along grid rows, midpoint; nearest-axis cell row', 'standoff_over_radius': 0.05894648233708688, 'edge': True, 'heat_W': 591.2234399242383, 'peak_W_m2': 7902348.685133183, 'accepted': False}
+.10 steps 0.000795392 s
+...1 steps 0.000677509 s
+6 steps 0.00133292 s
+5 steps 0.0011858 s
+2 steps 0.000526075 s
+.10 steps 0.000835267 s
+.10 steps 0.000785767 s
+..222 steps 0.0267653 s
+Sod L1 0.002796500318802506
+.10 steps 0.0007392 s
+.1 steps 0.000663759 s
+.1 steps 0.00070785 s
+1 steps 0.000752766 s
+1 steps 0.000776875 s
+smooth interior L1 [0.010645372908627434, 0.002607421739594272, 0.0006459540807429757] [2.02953063 2.01312044]
+.1 steps 0.000772933 s
+1 steps 0.000743325 s
+1 steps 0.00077385 s
+smooth interior L1 [0.010645372908625876, 0.0026074217396039536, 0.0006459540807377152] [2.02953063 2.01312044]
+.1 steps 0.000721325 s
+1 steps 0.000806392 s
+1 steps 0.000825917 s
+smooth interior L1 [0.0106453729086293, 0.0026074217395891447, 0.0006459540807364858] [2.02953063 2.01312044]
+.10 steps 0.000864875 s
+.10 steps 0.000753683 s
+..20 steps 0.00134374 s
+.20 steps 0.00152781 s
+.20 steps 0.00165128 s
+.20 steps 0.00191253 s
+.20 steps 0.00138976 s
+.20 steps 0.00143358 s
+.20 steps 0.00140892 s
+.20 steps 0.00203757 s
+.20 steps 0.00106306 s
+.20 steps 0.0010912 s
+.20 steps 0.00119946 s
+.20 steps 0.00130011 s
+.modes,substeps,T_bdf,Tv_bdf,T_rk4,scaled_error
+1,4,5779.15603371434,5779.15603371434,5779.15589366224,6.90392935153393e-08
+1,8,5779.15603371434,5779.15603371434,5779.1559920565,2.40362489908361e-09
+1,16,5779.15603371434,5779.15603371434,5779.15603498545,3.48583777357205e-10
+1,32,5779.15603371434,5779.15603371434,5779.15603349405,1.27149430160889e-11
+2,4,5839.45942808251,3820.27178868947,5839.45940720866,4.19578874924082e-09
+2,8,5839.45942808251,3820.27178868947,5839.45942608706,9.93248704741224e-10
+2,16,5839.45942808251,3820.27178868947,5839.4594281759,4.67478642014e-10
+2,32,5839.45942808251,3820.27178868947,5839.45942799977,9.37794604294345e-11
+
+.30 steps 0.00187403 s
+.5 steps 0.00586749 s
+.5 steps 0.00552503 s
+.5 steps 0.00552713 s
+.3 steps 0.00083875 s
+.3 steps 0.00118268 s
+.5 steps 0.0242256 s
+..10 steps 0.00080465 s
+restart mismatch
+.342 steps 0.00398915 s
+..8000 steps 0.112635 s
+Couette Linf 1.0613732115416497e-13
+.1 steps 0.00070125 s
+.
+57 passed in 2.70s
+Internal ctest changing into directory: /home/lps/project/HyperFlow/solver/build-release
+Test project /home/lps/project/HyperFlow/solver/build-release
+    Start 1: integration
+1/4 Test #1: integration ......................   Passed    2.87 sec
+    Start 2: properties
+2/4 Test #2: properties .......................   Passed    0.05 sec
+    Start 3: reactor
+3/4 Test #3: reactor ..........................   Passed    0.03 sec
+    Start 4: diffusion
+4/4 Test #4: diffusion ........................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   2.95 sec

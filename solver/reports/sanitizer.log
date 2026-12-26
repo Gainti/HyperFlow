@@ -1,0 +1,26 @@
+Preset CMake variables:
+
+  CMAKE_BUILD_TYPE="Debug"
+  CMAKE_CXX_FLAGS_DEBUG="-O0 -g1"
+  SANITIZE="ON"
+
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/lps/project/HyperFlow/solver/build-sanitize
+[ 20%] Building CXX object CMakeFiles/diffusion_check.dir/tests/diffusion.cpp.o
+[ 40%] Building CXX object CMakeFiles/flow.dir/src/main.cpp.o
+[ 60%] Building CXX object CMakeFiles/diffusion_check.dir/src/ambipolar.cpp.o
+[ 80%] Linking CXX executable diffusion_check
+[ 80%] Built target diffusion_check
+[100%] Linking CXX executable flow
+[100%] Built target flow
+Internal ctest changing into directory: /home/lps/project/HyperFlow/solver/build-sanitize
+Test project /home/lps/project/HyperFlow/solver/build-sanitize
+    Start 1: integration
+1/2 Test #1: integration ......................   Passed   51.38 sec
+    Start 2: diffusion
+2/2 Test #2: diffusion ........................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =  51.39 sec

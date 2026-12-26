@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "scope": "local prototype",
+  "code": "reports/source.sha256",
+  "inputs": "cases plus scripts/study.sh and references/MECHANISMS.md",
+  "tasks": [
+    {
+      "id": "M0",
+      "depends": [],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "bash scripts/verify.sh release -DAIR_PROBE=ON -DREACTOR=ON -DDISTRIBUTED=ON",
+          "exit": 0,
+          "artifact": "runs/release.log"
+        },
+        {
+          "cmd": "bash scripts/verify.sh sanitize",
+          "exit": 0,
+          "artifact": "reports/sanitizer.log"
+        }
+      ],
+      "next": "Audit experimental coordinates and permissions; remote CI untested"
+    },
+    {
+      "id": "M1",
+      "depends": [
+        "M0"
+      ],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "python3 -m pytest -q -s tests",
+          "exit": 0,
+          "artifact": "reports/regression.log"
+        }
+      ],
+      "next": "Real Fluent CFF variants, invalid topology and complete element coverage"
+    },
+    {
+      "id": "M2",
+      "depends": [
+        "M1"
+      ],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "ctest --test-dir build-release --output-on-failure",
+          "exit": 0,
+          "artifact": "reports/regression.log"
+        }
+      ],
+      "next": "Characteristic boundaries, full viscous MMS, strong shock and cone tests, Blasius"
+    },
+    {
+      "id": "M3",
+      "depends": [
+        "M2"
+      ],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "build-release/air_probe",
+          "exit": 0,
+          "artifact": "reports/properties.csv"
+        },
+        {
+          "cmd": "python3 -m pytest -q -s tests/test_park.py -k integrators",
+          "exit": 0,
+          "artifact": "reports/reactor-park.log"
+        }
+      ],
+      "next": "Independent rate, energy transfer, detailed balance and shock relaxation checks; catalytic boundaries"
+    },
+    {
+      "id": "M4",
+      "depends": [
+        "M3"
+      ],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "bash scripts/forebody.sh runs/park2 with CHEMISTRY=park93-gdtk",
+          "exit": 0,
+          "artifact": "runs/park2-retry.log"
+        },
+        {
+          "cmd": "bash scripts/coarse.sh runs/park2 with CHEMISTRY=park93-gdtk",
+          "exit": 0,
+          "artifact": "runs/park-grid.log"
+        },
+        {
+          "cmd": "bash scripts/study.sh",
+          "exit": 0,
+          "artifact": "reports/sphere.csv"
+        },
+        {
+          "cmd": "python3 scripts/report.py runs/final reports",
+          "exit": 0,
+          "artifact": "reports/sphere.png"
+        },
+        {
+          "cmd": "bash scripts/directional.sh",
+          "exit": 0,
+          "artifact": "runs/directional.log"
+        },
+        {
+          "cmd": "python3 scripts/contours.py",
+          "exit": 0,
+          "artifact": "reports/directional.csv"
+        },
+        {
+          "cmd": "ctest --test-dir build-release --output-on-failure",
+          "exit": 0,
+          "artifact": "runs/refine/ctest2.log"
+        },
+        {
+          "cmd": "python3 scripts/nonaka.py",
+          "exit": 0,
+          "artifact": "reports/refine.csv"
+        },
+        {
+          "cmd": "python3 scripts/dense_report.py runs/dense",
+          "exit": 0,
+          "artifact": "reports/dense.csv"
+        }
+      ],
+      "next": "Resolve near-wall spacing sensitivity before experimental comparison. See references/reference.yaml"
+    },
+    {
+      "id": "M5",
+      "depends": [
+        "M2"
+      ],
+      "status": "partial",
+      "checks": [
+        {
+          "cmd": "bash scripts/mpi.sh runs/mpi-final",
+          "exit": 0,
+          "artifact": "reports/mpi-final.log"
+        },
+        {
+          "cmd": "python3 scripts/bench.py runs/perf-final",
+          "exit": 0,
+          "artifact": "reports/times.csv"
+        }
+      ],
+      "next": "Implicit mixture MPI, distributed restart without serial merge and server measurements"
+    }
+  ]
+}

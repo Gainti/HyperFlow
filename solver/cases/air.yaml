@@ -1,0 +1,12 @@
+mesh: two.msh
+geometry: planar
+scale: 1
+boundaries: {outside: outlet}
+model: air5-2T
+chemistry: mutation-reference
+heavy_mass_fractions: {N2: 0.767, O2: 0.233}
+Tv_T: 0.5833333333333334
+initial: [0.1, 0, 0, 0, 172914.1193690364]
+steps: 20
+end_time: 1.0e-7
+cfl: 0.0001
