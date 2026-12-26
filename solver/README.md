@@ -1,6 +1,6 @@
 # HyperFlow
 
-独立的 C++20 单元中心有限体积求解器，当前为本地研究原型。先看 [验证](reports/VALIDATION.md)、[模型边界](docs/model.md)、[速率来源](references/MECHANISMS.md) 和 [未完成项](tasks.json)。**球头热流尚未达到网格收敛，已完成 [RAM-C II](reports/RAMC.md) 飞行探针初步对比，电子密度仍需网格验证。**
+独立的 C++20 单元中心有限体积求解器，当前为本地研究原型。先看 [验证](reports/VALIDATION.md)、[模型边界](docs/model.md)、[速率来源](references/MECHANISMS.md) 和 [项目进度与剩余工作](PROGRESS.md)。**球头热流尚未达到网格收敛，已完成 [RAM-C II](reports/RAMC.md) 飞行探针初步对比，电子密度仍需网格验证。**
 
 ## 构建
 

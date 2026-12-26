@@ -1,6 +1,6 @@
 # 本地验证记录
 
-2026-12-26，Linux x86_64，Release 双精度。复现见 [README](../README.md)。只在本地小网格运行，**整体验收未完成**。原始材料与试次状态见 [reference.yaml](../references/reference.yaml)，实验阈值未冻结。
+2026-12-26，Linux x86_64，Release 双精度。复现见 [README](../README.md)。已开展本地回归、网格加密和短时计时，**整体验收未完成**。原始材料与试次状态见 [reference.yaml](../references/reference.yaml)，实验阈值未冻结。
 
 ## 代码验证
 
@@ -32,7 +32,7 @@
 
 ## 实验符合度
 
-Nonaka 原图标定、Wieting 无干扰试次、RAM-C II 探针位置与高度修正、双锥空气层流试次均未完成。平板仅核对来流表。没有获得实验符合度、电子密度预测精度或正式性能验收结论。
+Nonaka 原图标定复核、Wieting 无干扰试次和双锥空气层流试次仍待完成。RAM-C II 已有[探针与高度修正初算](RAMC.md)，仍需独立复核。平板仅核对来流表。没有获得实验符合度、电子密度预测精度或正式性能验收结论。
 
 ## 球头分方向加密
 

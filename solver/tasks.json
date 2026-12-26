@@ -1,8 +1,8 @@
 {
   "version": 1,
   "scope": "local prototype",
-  "code": "reports/source.sha256",
-  "inputs": "cases plus scripts/study.sh and references/MECHANISMS.md",
+  "code": "Git commit per run. reports/source.sha256 covers a historical package only.",
+  "inputs": "cases, scripts and references per run",
   "tasks": [
     {
       "id": "M0",
@@ -20,7 +20,7 @@
           "artifact": "reports/sanitizer.log"
         }
       ],
-      "next": "Audit experimental coordinates and permissions; remote CI untested"
+      "next": "Audit experimental uncertainties and permissions. Verify root CI and clean package rebuild."
     },
     {
       "id": "M1",
@@ -50,7 +50,7 @@
           "artifact": "reports/regression.log"
         }
       ],
-      "next": "Characteristic boundaries, full viscous MMS, strong shock and cone tests, Blasius"
+      "next": "Characteristic boundaries, viscous MMS, shock and cone tests, Blasius"
     },
     {
       "id": "M3",
@@ -70,7 +70,7 @@
           "artifact": "reports/reactor-park.log"
         }
       ],
-      "next": "Independent rate, energy transfer, detailed balance and shock relaxation checks; catalytic boundaries"
+      "next": "Resolve diffusion test sign after mass correction. Check detailed balance, energy transfer, shock relaxation and fully catalytic limit."
     },
     {
       "id": "M4",
@@ -125,7 +125,12 @@
           "artifact": "reports/dense.csv"
         }
       ],
-      "next": "Resolve near-wall spacing sensitivity before experimental comparison. See references/reference.yaml"
+      "next": "Verify Nonaka wall heat flux and RAM-C II probe grid convergence. Complete 15 cases, Wieting and 3D double cone.",
+      "reports": [
+        "reports/NONAKA.md",
+        "reports/RAMC.md",
+        "reports/ram2/summary.csv"
+      ]
     },
     {
       "id": "M5",
@@ -147,5 +152,6 @@
       ],
       "next": "Implicit mixture MPI, distributed restart without serial merge and server measurements"
     }
-  ]
+  ],
+  "progress": "PROGRESS.md"
 }

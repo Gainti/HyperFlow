@@ -44,3 +44,5 @@ M4 192x192 100步计时62.6637s，仅短测。24x24 CFL 0.85 基准完成。后�
 M4 CTest 4/4、24x24、24x48、48x48 与 48x24-low 已通过。96x96 和 192x192 场文件通过 VTU 读回，仅计时；48x96 在运行。
 M4 本轮结束。python3 scripts/dense_report.py runs/dense 退出 0，reports/dense.csv、dense.png、dense.sha256、VALIDATION.md。八案五个稳态通过，最大稳态 48x96，192x192 仅短测。下一步固定周向96做径向收敛和轴线核查。
 RAM-C II 三高度及网格对照完成，见 reports/RAMC.md。Release CTest 4/4、pytest 64 项。实验读图和网格收敛尚未验收。
+
+2026-12-26 Git 导入 1b73625。当前里程碑与后续任务见 [PROGRESS.md](PROGRESS.md)。在 solver 下执行 source scripts/env.sh && cmake --build build-release -j2 && ctest --test-dir build-release --output-on-failure 退出 0，4/4，含 70 项 pytest，见 build-release/Testing/Temporary/LastTest.log。工作区 tests/diffusion.cpp 有未提交改动。用 git show 1b73625:solver/tests/diffusion.cpp 提取旧测试，按 build-release/CMakeFiles/diffusion_check.dir/flags.make 编译并链接同一 src/ambipolar.cpp.o，退出 5。下一步核对质量补偿后的符号预期并在干净提交重测。

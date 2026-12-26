@@ -2,7 +2,7 @@
 
 ## 交付目标
 
-开发可独立运行的求解器，以稳态气动热、宏观等离子体鞘套及电子数密度为主要研究目标。执行与发布要求见 [CODEX_TASK.md](CODEX_TASK.md)。下文路径均相对 `solver/`。
+开发可独立运行的求解器，以稳态气动热、宏观等离子体鞘套及电子数密度为主要研究目标。执行与发布要求见 [CODEX_TASK.md](CODEX_TASK.md)。下文路径均相对 `solver/`。各节点列出验收要求，当前完成度见 [项目进度](solver/PROGRESS.md)。里程碑依赖用于验收，允许提前开展独立实现和探索性计算。
 
 |节点|交付结果与检查方法|
 |---|---|
@@ -23,16 +23,16 @@
 
 |位置|职责|
 |---|---|
-|src/mesh、python/mesh|Python 读取 Fluent 非结构网格并标准化，C++ 读取版本化 HDF5，校验拓扑及几何|
-|src/physics、data/mechanisms|状态转换、热力学、输运、反应、弛豫、物性有效区间及来源|
-|src/fv、src/time、src/parallel|空间离散、边界、时间推进、线性代数、分区通信|
-|src/io、python/post|重启、VTK、探针、误差表、绘图、自动报告|
+|python/grid.py、src/main.cpp|Python 读取 Fluent 非结构网格并标准化，C++ 读取版本化 HDF5，校验拓扑及几何|
+|src/air_flow.hpp、src/park.hpp、src/ambipolar.cpp、python/park.py|状态转换、热力学、输运、反应、弛豫、物性有效区间及来源|
+|src/main.cpp、src/numerics.hpp、src/parallel.hpp|空间离散、边界、时间推进、线性代数、分区通信|
+|python/hf.py、python/profiles.py、scripts/|重启、VTK、探针、误差表、绘图、自动报告|
 |cases、tests、references|输入、网格生成器、参考数据出处和测试，按版本锁定|
 |runs、reports|分离大文件和可审阅摘要，每次运行独立目录|
 
 允许使用第三方库，记录版本、用途、许可及验证依据。
 
-C++20 + CMake/CTest，Python + pytest、NumPy、h5py、Matplotlib、VTK。Python 通过 CLI 调度，避免逐单元跨语言调用。使用有 schema 的 YAML 配置，统一 SI，绝对压力，记录来流方向、几何单位、壁温、催化性、组分基准、参考面积与热流正方向。禁止未识别参数静默回退。提供 mesh、check、solve、resume、post、verify、bench 子命令和端到端示例。
+C++20 + CMake/CTest，Python + pytest、NumPy、h5py、Matplotlib、VTK。Python 通过 CLI 调度，避免逐单元跨语言调用。使用有 schema 的 YAML 配置，统一 SI，绝对压力，记录来流方向、几何单位、壁温、催化性、组分基准、参考面积与热流正方向。禁止未识别参数静默回退。目标为统一 CLI 与端到端示例。当前验证和基准测试分别使用 scripts/verify.sh 和 scripts/bench.py。
 
 从 M1 起按分区组织网格与场数据，区分本地和全局编号，预留邻区通信及并行 I/O 接口。避免每个进程复制全局场或在每步集中收集全场。优先打通并验证功能，依据实测热点优化，强、弱扩展性正式测试集中在 M5。
 
