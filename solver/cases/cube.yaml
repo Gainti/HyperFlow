@@ -1,8 +1,0 @@
-mesh: cube.msh
-geometry: 3d
-scale: 1.0
-boundaries: {outside: farfield}
-model: perfect
-initial: [1, 120, 30, -45, 101325]
-steps: 10
-cfl: 0.4

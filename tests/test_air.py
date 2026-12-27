@@ -38,7 +38,7 @@ def test_frozen(tmp_path,model,geom):
 
 @air
 def test_air_source(tmp_path):
-    run('solve',root/'cases/basic/air/air.yaml',tmp_path/'react')
+    run('solve',root/'cases/basic/air/case.yaml',tmp_path/'react')
     with h5py.File(tmp_path/'react/latest.h5') as h:
         print('react',h['properties'][0],h['state'][:])
         assert h['state'][1,0]==1e-7
@@ -132,7 +132,7 @@ def test_air11_parallel_local(tmp_path,monkeypatch):
     # Retain the thread consistency check on a synthetic pressure jump.
     channel(tmp_path/'grid.msh',17,8,length=2)
     f=tmp_path/'case.yaml'
-    cfg=yaml.safe_load((root/'cases/basic/air/ion.yaml').read_text())
+    cfg=yaml.safe_load((root/'cases/basic/ion/case.yaml').read_text())
     cfg.update(mesh='grid.msh',steps=12,order=2,scheme='local',
                boundaries=dict(left='outlet',right='outlet',top='slip',bottom='slip'))
     f.write_text(yaml.safe_dump(cfg))

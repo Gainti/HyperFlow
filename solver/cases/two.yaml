@@ -1,8 +1,0 @@
-mesh: two.msh
-geometry: planar
-scale: 1.0
-boundaries: {outside: farfield}
-model: perfect
-initial: [1, 120, 0, 0, 101325]
-steps: 10
-cfl: 0.4

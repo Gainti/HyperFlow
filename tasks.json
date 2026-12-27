@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "local prototype",
-  "code": "Git commit per run. reports/source.sha256 covers a historical package only.",
+  "code": "Git commit per run. cases/checks/regression/results/source.sha256 covers a historical package only.",
   "inputs": "cases, scripts and references per run",
   "tasks": [
     {
@@ -17,7 +17,7 @@
         {
           "cmd": "bash scripts/verify.sh sanitize",
           "exit": 0,
-          "artifact": "reports/sanitizer.log"
+          "artifact": "cases/checks/regression/results/sanitizer.log"
         }
       ],
       "next": "Audit experimental uncertainties and permissions. Verify root CI and clean package rebuild."
@@ -32,7 +32,7 @@
         {
           "cmd": "python3 -m pytest -q -s tests",
           "exit": 0,
-          "artifact": "reports/regression.log"
+          "artifact": "cases/checks/regression/results/regression.log"
         }
       ],
       "next": "Real Fluent CFF variants, invalid topology and complete element coverage"
@@ -47,7 +47,7 @@
         {
           "cmd": "ctest --test-dir build-release --output-on-failure",
           "exit": 0,
-          "artifact": "reports/regression.log"
+          "artifact": "cases/checks/regression/results/regression.log"
         }
       ],
       "next": "Characteristic boundaries, viscous MMS, shock and cone tests, Blasius"
@@ -62,12 +62,12 @@
         {
           "cmd": "build-release/air_probe",
           "exit": 0,
-          "artifact": "reports/properties.csv"
+          "artifact": "cases/checks/regression/results/properties.csv"
         },
         {
           "cmd": "python3 -m pytest -q -s tests/test_park.py -k integrators",
           "exit": 0,
-          "artifact": "reports/reactor-park.log"
+          "artifact": "cases/checks/regression/results/reactor-park.log"
         }
       ],
       "next": "Resolve diffusion test sign after mass correction. Check detailed balance, energy transfer, shock relaxation and fully catalytic limit."
@@ -92,12 +92,12 @@
         {
           "cmd": "bash scripts/study.sh",
           "exit": 0,
-          "artifact": "reports/sphere.csv"
+          "artifact": "cases/engineering/nonaka/results/sphere.csv"
         },
         {
-          "cmd": "python3 scripts/report.py runs/final reports",
+          "cmd": "python3 scripts/report.py runs/final cases/engineering/nonaka/results",
           "exit": 0,
-          "artifact": "reports/sphere.png"
+          "artifact": "cases/engineering/nonaka/results/sphere.png"
         },
         {
           "cmd": "bash scripts/directional.sh",
@@ -107,7 +107,7 @@
         {
           "cmd": "python3 scripts/contours.py",
           "exit": 0,
-          "artifact": "reports/directional.csv"
+          "artifact": "cases/engineering/nonaka/results/directional.csv"
         },
         {
           "cmd": "ctest --test-dir build-release --output-on-failure",
@@ -117,18 +117,18 @@
         {
           "cmd": "python3 scripts/nonaka.py",
           "exit": 0,
-          "artifact": "reports/refine.csv"
+          "artifact": "cases/engineering/nonaka/results/refine.csv"
         },
         {
           "cmd": "python3 scripts/dense_report.py runs/dense",
           "exit": 0,
-          "artifact": "reports/dense.csv"
+          "artifact": "cases/engineering/nonaka/results/dense.csv"
         }
       ],
       "next": "Prioritize Nonaka wall heat and shock location grid convergence.",
       "reports": [
-        "reports/NONAKA.md",
-        "reports/STEADY.md"
+        "cases/engineering/nonaka/README.md",
+        "cases/checks/steady/README.md"
       ]
     },
     {
@@ -141,17 +141,17 @@
         {
           "cmd": "bash scripts/mpi.sh runs/mpi-final",
           "exit": 0,
-          "artifact": "reports/mpi-final.log"
+          "artifact": "cases/checks/mpi/results/mpi-final.log"
         },
         {
           "cmd": "python3 scripts/bench.py runs/perf-final",
           "exit": 0,
-          "artifact": "reports/times.csv"
+          "artifact": "cases/checks/performance/results/times.csv"
         }
       ],
       "next": "Distributed restart without serial merge, same-tolerance scaling and server measurements",
       "reports": [
-        "reports/MPI_AIR5.md"
+        "cases/checks/mpi/README.md"
       ]
     }
   ],

@@ -1,0 +1,13 @@
+mesh: tube.msh
+geometry: planar
+scale: 1.0
+boundaries: {top: slip, bottom: slip, left: outlet, right: outlet}
+model: perfect
+initial: [1, 0, 0, 0, 1]
+steps: 1000
+cfl: 0.8
+right: [0.125, 0, 0, 0, 0.1]
+split: 0.5
+flux: hllc
+order: 2
+end_time: 0.2

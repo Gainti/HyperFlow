@@ -1,0 +1,26 @@
+boundaries:
+  bottom: axis
+  left: farfield
+  right: wall
+  top: outlet
+cfl: 0.25
+chemistry: park93-gdtk
+geometry: axisymmetric
+heavy_mass_fractions:
+  N2: 0.767
+  O2: 0.233
+initial:
+- 0.057437418348466406
+- 3490
+- 0
+- 0
+- 4850
+interval: 500
+mesh: sphere.msh
+model: air5-2T
+scale: 1.0
+steps: 12000
+transport: mutation
+wall_T: 300
+order: 2
+scheme: explicit

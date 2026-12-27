@@ -1,39 +1,37 @@
-# HyperFlow 算例目录
+# HyperFlow 算例库
 
-以下路径和命令以仓库根目录 为工作目录。首次使用请按 [构建说明](../README.md) 准备环境。每次运行使用新的输出目录，计算结果保存在 `runs/` 下。
+每个算例的 README 说明工况、复现方法和验证结论。输入文件名为 `case.yaml`，网格相对配置文件定位。`reference/` 存放参考值和来源，`results/` 保存可复核的精简结果。新计算写入仓库根目录下独立的 `runs/` 子目录，保留原始流场和检查点。
 
-## 基础测试 · basic
+## 数值验证与工程算例
 
-| 配置 | 模型 | 用途 |
-|---|---|---|
-| [two.yaml](basic/perfect/two.yaml) | 完全气体 | 二维均匀流，命令行默认算例 |
-| [cube.yaml](basic/perfect/cube.yaml) | 完全气体 | 三维均匀流 |
-| [air.yaml](basic/air/air.yaml) | Air-5 双温 | 均匀混合气反应 |
-| [ion.yaml](basic/air/ion.yaml) | Air-11 双温 | 两单元压力跳变与电子密度测线 |
+| 算例报告 | 输入 | 参考数据 | 计算结果 |
+| --- | --- | --- | --- |
+| [Sod 激波管](verification/sod/README.md) | [200 单元](verification/sod/case.yaml) | [解析解](verification/sod/reference/exact.csv) | [对照图](verification/sod/results/sod.png) · [逐点值](verification/sod/results/sod.csv) |
+| [Nonaka 球头](engineering/nonaka/README.md) | [16×16](engineering/nonaka/b/case.yaml) · [24×24](engineering/nonaka/d/case.yaml) | [工况](engineering/nonaka/reference/conditions.yaml) · [激波读图](engineering/nonaka/reference/shock.csv) | [激波对比](engineering/nonaka/results/nonaka.png) · [近轴剖面](engineering/nonaka/results/nonaka-profiles.png) · [网格误差](engineering/nonaka/results/refine.csv) |
 
-四份配置共用 [网格目录](basic/meshes/)。从旧路径迁移时，按上表更新命令中的 YAML 路径。配置里的 mesh 相对于 YAML 文件解析，复制配置时需保留相对目录结构或更新 mesh。
+Nonaka 的温度与组分图只比较两组网格的近轴解。只有激波轮廓有实验读图对照。
 
-## 数值验证 · verification
+## 基础测试
 
-查看 [Sod 解析解对照](../reports/SOD.md)与[逐点数据](../reports/sod.csv)。
+| 说明与结果 | 模型 | 输入 |
+| --- | --- | --- |
+| [二维均匀流](basic/two/README.md) | 完全气体，默认算例 | [配置](basic/two/case.yaml) |
+| [三维均匀流](basic/cube/README.md) | 完全气体 | [配置](basic/cube/case.yaml) |
+| [均匀反应气体](basic/air/README.md) | Air-5 双温 | [配置](basic/air/case.yaml) |
+| [压力跳变与电子密度](basic/ion/README.md) | Air-11 双温 | [配置](basic/ion/case.yaml) |
 
-[Sod 激波管](verification/sod/case.yaml) 使用 [200 单元网格](verification/sod/tube.msh)、二阶重构和 HLLC 通量。下方第一条命令输出流场，第二条运行同一配置并与解析解比较。
+四个基础测试共用[网格](basic/meshes/)。接触间断、热传导、光滑流场和楔形等测试由 [test_flow.py](../tests/test_flow.py) 动态生成。
+
+## 运行
+
+按[构建说明](../README.md#构建)准备依赖，从仓库根目录执行。Nonaka 需要 Mutation++ 与 Park93-GDTk 速率数据。
 
 ```bash
 python3 python/hf.py solve cases/verification/sod/case.yaml -o runs/sod
 python3 -m pytest -q tests/test_flow.py::test_sod
-```
-
-接触间断、热传导、光滑流场和楔形等测试仍由 [test_flow.py](../tests/test_flow.py) 生成。另见 [扩散测试](../tests/diffusion.cpp) 和 [验证记录](../reports/VALIDATION.md)。
-
-## 工程算例 · engineering
-
-| 代表工况 | 参数 | 批量生成与结果 |
-|---|---|---|
-| [Nonaka 球头 b](engineering/nonaka/b/case.yaml) | Air-5 双温，16×16，首层 100 μm，二阶，12000 步 | [单案脚本](../scripts/refine.sh) · [激波对比](../reports/NONAKA.md) |
-
-需要 Mutation++ 和 Park93-GDTk 速率数据。使用[球头生成器](../python/sphere.py)修改网格时，按报告使用 refine.sh 启用反应。
-
-```bash
 python3 python/hf.py solve cases/engineering/nonaka/b/case.yaml -o runs/nonaka-b
 ```
+
+## 跨算例验证
+
+[回归记录](checks/regression/README.md) · [稳态求解](checks/steady/README.md) · [MPI 一致性](checks/mpi/README.md) · [本机性能](checks/performance/README.md)

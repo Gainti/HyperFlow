@@ -21,23 +21,25 @@
 
 ## 二、程序功能
 
+[目录回归](tests/test_case_archive.py)检查配置引用的网格、文档链接和任务证据路径。算例迁移未修改离散方法和停止判据。
+
 | 模块 | 已实现及证据 | 待完成或复核 |
 | --- | --- | --- |
 | M0 构建 | [依赖清单](dependencies.yaml)、[构建与测试脚本](scripts/verify.sh)、历史 sanitizer 记录 | 根目录布局下重测可选模块与 sanitizer，生成与交付版本匹配的源码摘要 |
-| M1 前后处理 | [两单元输入](cases/basic/perfect/two.yaml)、Fluent ASCII 和自制 CFF 子集，平面、轴对称、三维几何，HDF5 与 VTK 读回 | 补真实 Fluent CFF、一般多面体、错误编号与翻面拒绝测试 |
-| M2 空间离散 | [定比热流动和输运](reports/VALIDATION.md)含 HLLE/HLLC、二阶重构、黏性通量 | 核验特征边界、强激波奇偶解耦、平板及三维扇区 |
+| M1 前后处理 | [两单元输入](cases/basic/two/case.yaml)、Fluent ASCII 和自制 CFF 子集，平面、轴对称、三维几何，HDF5 与 VTK 读回 | 补真实 Fluent CFF、一般多面体、错误编号与翻面拒绝测试 |
+| M2 空间离散 | [定比热流动和输运](cases/checks/regression/README.md)含 HLLE/HLLC、二阶重构、黏性通量 | 核验特征边界、强激波奇偶解耦、平板及三维扇区 |
 | M3 物性与化学 | [模型](docs/model.md)支持 Air-5/11 单双温、Mutation++、[Park 速率核对](references/MECHANISMS.md)、零维反应与双极扩散 | 补激波后弛豫、弱电离及完全催化极限。复核 [Air-11 扩散测试](tests/diffusion.cpp)中质量补偿后的通量符号，解释旧测试退出 5 的原因 |
-| M4 稳态与壁面 | [稳态求解](reports/STEADY.md)支持定比热及 Air-5 默认 LU-SGS、可选 CFL 渐增与回退、联合停止；已修正非正交壁面梯度与中性扩散限制 | 对比不同启动与停止设置下的目标量，补局部稀薄效应诊断及模型适用性检查 |
-| M5 并行与续算 | [MPI 报告](reports/MPI_AIR5.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子重测性能 |
+| M4 稳态与壁面 | [稳态求解](cases/checks/steady/README.md)支持定比热及 Air-5 默认 LU-SGS、可选 CFL 渐增与回退、联合停止；已修正非正交壁面梯度与中性扩散限制 | 对比不同启动与停止设置下的目标量，补局部稀薄效应诊断及模型适用性检查 |
+| M5 并行与续算 | [MPI 报告](cases/checks/mpi/README.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子重测性能 |
 
 ## 三、算例验证
 
-算例入口见[算例索引](cases/README.md)。表中“稳态通过”仅指残差、收支和末段漂移满足调试判据。不同算子版本的结果分开比较。
+已将输入、参考值、精简结果和报告合并到[算例库](cases/README.md)。二维和三维均匀流及 Sod 已在新路径复算。空气算例本轮仅核对归档，待依赖恢复后复测。表中“稳态通过”仅指残差、收支和末段漂移满足调试判据。不同算子版本的结果分开比较。
 
 | 算例 | 已完成的检查 | 尚未解决的问题 |
 | --- | --- | --- |
-| [基础回归](reports/VALIDATION.md) | [Sod 复算](reports/SOD.md)、Couette、光滑熵波等已有对照，熵波内域两次加密测得约 2.03、2.01 阶 | 补三种几何的黏性精度试验，独立检查强激波稳定性 |
-| [Nonaka](reports/NONAKA.md) | 已有激波位置及[近轴温度和组分网格对照](reports/nonaka-profiles.png)，缺独立温度和组分参考值 | 分开改变法向层数、首层厚度与沿壁分辨率，同角比较热流与激波位置。激波图不能证明热流准确 |
+| [基础回归](cases/checks/regression/README.md) | [Sod 复算](cases/verification/sod/README.md)、Couette、光滑熵波等已有对照，熵波内域两次加密测得约 2.03、2.01 阶 | 补三种几何的黏性精度试验，独立检查强激波稳定性 |
+| [Nonaka](cases/engineering/nonaka/README.md) | 已有激波位置及[近轴温度和组分网格对照](cases/engineering/nonaka/results/nonaka-profiles.png)，缺独立温度和组分参考值 | 分开改变法向层数、首层厚度与沿壁分辨率，同角比较热流与激波位置。激波图不能证明热流准确 |
 
 ## 四、后续工作顺序
 

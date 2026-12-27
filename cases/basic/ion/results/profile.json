@@ -1,0 +1,46 @@
+{
+  "origin": [
+    0.0,
+    0.5,
+    0.0
+  ],
+  "direction": [
+    1.0,
+    0.0,
+    0.0
+  ],
+  "sampling": "cell average, linear crossings between samples",
+  "units": [
+    "m",
+    "m^-3"
+  ],
+  "profiles": [
+    {
+      "threshold": 500000000000.0,
+      "segments": [],
+      "thickness": 0,
+      "peak": 141351050975.92212,
+      "peak_distance": 0.0,
+      "left_open": false,
+      "right_open": false
+    },
+    {
+      "threshold": 1000000000000.0,
+      "segments": [],
+      "thickness": 0,
+      "peak": 141351050975.92212,
+      "peak_distance": 0.0,
+      "left_open": false,
+      "right_open": false
+    },
+    {
+      "threshold": 2000000000000.0,
+      "segments": [],
+      "thickness": 0,
+      "peak": 141351050975.92212,
+      "peak_distance": 0.0,
+      "left_open": false,
+      "right_open": false
+    }
+  ]
+}

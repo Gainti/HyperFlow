@@ -64,3 +64,20 @@ RAM-C II 三高度及网格对照完成，见 reports/RAMC.md。Release CTest 4/
 ### M2 / M4 剖面复查
 
 710cd7b 加既有根目录迁移。初次系统 Python 缺 h5py，退出 1，原 Release 缺 libmutation++.so。改用 ~/venvs/pyfr/bin/python，PYTHONPATH=$PWD/python:/usr/lib/python3/dist-packages。按 reports/SOD.md 的 cmake、求解与绘图命令执行，均退出 0。构建日志 /tmp/sodbuild.log，求解日志 /tmp/hfsod.log，原始结果 runs/sod-view。222 步到 0.2 s，密度 L1 0.00279650，守恒检查通过。复用 runs/refine/{b,d}/result 的近轴数据，五组分和逐点误差小于 1e-12，见 reports/nonaka-profiles.png。未复算反应流，无独立驻点线温度或组分参考。未运行 pytest 全套。
+
+## 2026-12-27 M1 / M2 / M4 算例归档
+
+基于 8468bc3 和既有根目录迁移。将 reports 并入 cases，按算例保存报告、输入、参考与精简输出。原始计算和独立 worktree 留在 runs。删除主工作区重复的 build、build-implicit-dev 和 build-mpi-dev，保留预设 build-release、build-sanitize 以及无 Mutation++ 依赖的 build-sod。Nonaka d 的旧 input.h5 中 params[7] 为 0，归档 YAML 显式指定 explicit 以保持旧推进方式。未调整模型、容差和验收状态。
+
+使用 ~/venvs/pyfr/bin/python，PYTHONPATH=$PWD/python:/usr/lib/python3/dist-packages，FLOW=$PWD/build-sod/flow，OMP_NUM_THREADS=1。以下命令均退出 0，求解记录见 runs/archive-check 各子目录 history.csv。
+
+```bash
+cmake --build build-sod --target flow -j2
+python python/hf.py solve -o runs/archive-check/two
+python python/hf.py solve cases/basic/cube/case.yaml -o runs/archive-check/cube
+python python/hf.py solve cases/verification/sod/case.yaml -o runs/archive-check/sod
+```
+
+均匀流各 10 步保持初始守恒量，Sod 222 步到 0.2 s，密度 L1 0.00279650。隔离副本 /tmp/hf-case-test-NWyy 执行 python scripts/case_profiles.py sod、python scripts/case_profiles.py nonaka、python scripts/nonaka.py，首条传入主工作区 runs/archive-check/sod 的绝对路径。均退出 0。Sod 逐点、Nonaka 激波与网格汇总和原表一致。Air-11 旧测线来自 runs/ion-final，已核对网格哈希与配置。未复算空气算例，当前缺 libmutation++.so 和外部速率数据。未运行全套 pytest。
+
+用 python3 的 runpy.run_path 直接执行 tests/test_case_archive.py 三项检查，均通过。python3 -m compileall -q tests scripts python、scripts 下各 shell 脚本的 bash -n 均退出 0。隔离副本运行 bash scripts/package.sh，解包后 sha256sum -c source.sha256 退出 0，92 项通过，日志 /tmp/hf-case-test-NWyy/package-check.log。
