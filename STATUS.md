@@ -1,0 +1,57 @@
+初检 2026-12-26。空仓库，仅三份需求，无运行任务、日志、检查点。可用磁盘 904G。下一步构建两单元闭环。
+M0 Mutation++ 40267651f7057609f8b1e9fb9de9b0764befc9a1。构建目录 /tmp/hf-build，PID runs/build.pid，日志 runs/mutation.log，无检查点。续跑 cmake --build /tmp/hf-build -j4
+M0 依赖安装完成，日志 runs/mutation.log。外部资料入口可访问，尚未核对测点。M1 已实现 ASCII 几何转换，待联调。
+M1 cmake --build build && ctest --test-dir build --output-on-failure 退出 0，4 项。首次 post 因摘要向量维度不同失败，修正后 python3 python/hf.py post 成功，产物 runs/example。下一步 HDF5、三维与轴对称。
+M1 python3 -m pytest -q tests 退出 0，7 项。自制 CFF 子集逐面等价，单位圆柱、立方体测试通过。下一步 M2。
+M2 Release cmake --build build && python3 -m pytest -q -s tests 退出 0，10 项，runs/m2test.log。下一步物性单测、光滑阶验证。
+M3 独立物性 MPP_DATA_DIRECTORY=/tmp/hf-mutation/data build/air_probe 退出 0。16 点 runs/probe.log；Park93 参数未锁定。
+M2 光滑熵波内域 python3 -m pytest -q -s tests -k smooth 退出 0。40/80/160 阶 2.0295、2.0131。M5 下一步分区测试。
+M5 runs/mpi1 测试 640 单元 25 步，沙箱中 HYDU_sock_listen 失败，外部 mpirun -np 2/4 成功。python3 tests/mpi_check.py runs/mpi1 check 退出 0，4 线程和 2/4 MPI 最大差 0。
+M5 2→4 进程从 20 至 25 步，python3 tests/mpi_check.py runs/mpi1 compare 退出 0，U 和时间逐位相同。
+M2 python3 -m pytest -q -s tests/test_transport.py 退出 0，Couette 速度最大绝对误差 1.08e-13，单步热流积分与能量损失一致。
+M3 零维共享右端项试验 MPP_DATA_DIRECTORY=/tmp/hf-mutation/data build/reactor；runs/reactor.log。单温及双温质量、元素和能量检查通过，未验证 Park93 参数。
+M4 MPP_DATA_DIRECTORY=/tmp/hf-mutation/data python3 -m pytest -q -s tests/test_air.py 退出 0，14 项，runs/airtest.log。12 项为冻结均匀流，另有共用库短时参考与合成阈值测试。
+M4 runs/sphere1 冻结 48 单元 30 步 0.019 s，退出 0。192 单元 3000 步估算约 8–20 秒，目录 runs/sphere2，日志 runs/sphere2.log，PID runs/sphere2.pid，检查点 runs/sphere2/latest.h5。续算 python3 python/hf.py resume runs/forebody2/case.yaml --source runs/sphere2 -o runs/sphere3。
+M4 runs/sphere2 退出 1。runs/diag.log 第三步痕量组分负值，修正共享面的扩散梯度与质量补偿，重跑 runs/sphere3，PID runs/sphere3.pid，日志 runs/sphere3.log，检查点 runs/sphere3/latest.h5，下一步检查 history.csv。
+M4 runs/sphere3 3000 步成功 7.2s，尚未收敛。增加 monitor.csv 后复测 6000 步，runs/sweep.pid，日志 runs/sweep.log，目录 runs/sweep，按子目录 latest.h5 重启。下一条 python3 python/diagnose.py runs/sweep/base。
+干净 sanitizer，目录 build-sanitize，PID runs/san.pid，日志 runs/san.log，下一条 ctest --test-dir build-sanitize --output-on-failure。
+M4 scripts/forebody.sh 退出 0，四组 6000 步均过调试收支判据。M3 tests/test_rates.py 退出 0，共 27 个反应、81 个前向系数检查。开放机理复核缓存 /tmp/hf-audit。
+M4 scripts/coarse.sh 48/768 单元粗网格诊断。由 192 单元 6000 步 14s 估计最大约 120s，磁盘 <25MB。PID runs/coarse.pid，日志 runs/coarse.log，检查点 runs/sweep/{6,24}/latest.h5，下一步 python3 python/diagnose.py runs/sweep/24。
+M0 初次 sanitizer 在沙箱内因 LeakSanitizer ptrace 限制失败，runs/san.log。外部重跑 ctest --test-dir build-sanitize --output-on-failure 成功，runs/san2.log。M4 runs/coarse.log 完成，峰值热流无网格收敛。
+M3 固定 GDTk 65ea885bc0a24fb8bc962b739329caa87f5dd922，GDTK_RATES=/tmp/hf-audit，python3 -m pytest -q tests/test_park.py 退出 0，13 项，runs/park-tests.log。Park 同网格对照准备，PID runs/gdtk.pid，日志 runs/gdtk.log，检查点 runs/gdtk/base/latest.h5，下一步 python3 python/diagnose.py runs/gdtk/base。
+M4 runs/gdtk.log 退出 1，第 2664 步 160 号单元密度正常仍回退。检查内能接近参考零点时 Newton 停机，增加相邻浮点数区间判据。重跑 runs/park2，PID runs/park2.pid，日志 runs/park2.log，检查点 runs/park2/base/latest.h5。
+runs/park2.log 首次因头文件顺序失败，补全 park.hpp 直接依赖；重试日志 runs/park2-retry.log。Park 独立源项零维对照 runs/bdf-park.log 退出 0。
+M4 runs/park2/base 6000 步 11.68s 无回退，调试收支通过。追加 GDTk 48 和 768 单元等比粗网格，估计 110s。PID runs/park-grid.pid，日志 runs/park-grid.log，检查点 runs/park2/{6,24}/latest.h5。下一步 python3 python/diagnose.py runs/park2/24。
+M4 runs/park2 基线及温度对照成功，加入局部源 Jacobian 和双向块扫。runs/block.log 编译，runs/block-tests.log 测试。
+M4 runs/park-grid.log 完成，热流不收敛。隐式 runs/implicit.log 退出 1，痕量组分牛顿方向指向负值，改用单元局部残差方向并记录 block_fallback_cells。干净构建目录 build-release，PID runs/release.pid，日志 runs/release.log。下一步 ctest --test-dir build-release --output-on-failure。
+M0 clean build-release 4/4 退出 0。M4 48 单元隐式短测 runs/block2 100 步 0.39s；3000 步约12s，PID runs/sgs.pid，日志 runs/sgs.log，检查点 runs/sgs/latest.h5。下一步 python3 python/diagnose.py runs/sgs。
+均匀轴对称单层径向网格在光滑熵波试验退阶，runs/smooth-first.log。改用法矩阵截断伪逆。build-release 重测，PID runs/rerun.pid，日志 runs/rerun.log。
+M2 三几何重测阶均 2.02953、2.01312，runs/rerun.log，退出 0。M4 最终代码重新验证 Park 6 个工况和隐式对照，PID runs/final.pid，日志 runs/final.log，检查点 runs/final/{6,base,24,cold,warm,wall,sgs}/latest.h5。预计 3 分钟，40MB。下一步 python3 python/diagnose.py runs/final/24。
+M5 scripts/mpi.sh runs/mpi-final 与基础 sanitizer 再测成功，reports/mpi-final.log、reports/sanitizer.log。M5 scripts/bench.py runs/perf-final 退出 0，reports/times.csv。M3 cases/basic/air/ion.yaml 与 profiles.py 合成测线读回成功，runs/ion-final。M4 旧版失败证据与最终测试分类见 reports/。实验阈值未冻结。未启动服务器任务或外部自动唤起。
+M4 最终版 bash scripts/study.sh 退出 0，runs/final.log，七案均通过离线调试阈值。python3 scripts/report.py runs/final reports 退出 0，reports/sphere.csv、sphere.png、implicit.json。显隐式 U 相对范数差 2.4013e-12。无需重复启动。下一步独立包验证，PID runs/package.pid，日志 runs/package.log，目录 runs/unpacked，命令 bash scripts/verify.sh release -DAIR_PROBE=ON -DREACTOR=ON -DDISTRIBUTED=ON。代码验收仍有缺项，未完成清单见 tasks.json。
+独立包 runs/hyperflow-source.tar.gz 校验通过，SHA-256 35a64069a45584647257bec0db12c609526e7edaaa6e3efe0ea2e59c6369b81d。解压后源码摘要一致、从零构建、完整 CTest 4/4、Air-11 30 步退出 0，见 runs/package.log。所有本地进程结束。后续优先近壁网格独立加密与实验数据审计；不得将现有结果当作热流或 ne 实验验收。
+M4 分向加密 bash scripts/directional.sh，PID 2，runs/directional.log，runs/directional/{24x16,12x32}/latest.h5。下一步核查 diagnostic.json。
+Release ctest --test-dir build-release --output-on-failure 退出 0，4/4，runs/directional-ctest.log。24x16 完成，诊断通过，12x32 运行中。
+M4 bash scripts/directional.sh 退出 0，两案 12000 步通过调试阈值。source scripts/env.sh 后 python3 scripts/contours.py 退出 0，reports/forebody.png、directional.csv、directional.sha256。下一步近壁拉伸、轴线热流同角比较。
+M4 build-release 编译成功。PID 2，runs/refine/{a,b,c,d}.log，各目录 result/latest.h5，下一步检查 diagnostic.json。a/b 16x16 100um 一二阶，c 16x16 均匀二阶，d 24x24 75um 二阶。
+M4 CTest 4/4 退出 0，runs/refine/ctest.log，熵波、Sod 和 Couette 见 runs/refine/tests.log。PID 2 追加 e 16x16 50um 二阶，runs/refine/e.log 和 e/result/latest.h5。
+M4 a、b、c、e 完成并通过调试阈值。新版 CTest 4/4，pytest 61，runs/refine/ctest2.log。d 仍在计算。
+M4 五案完成，复现命令 reports/NONAKA.md，版本 reports/refine.sha256。python3 scripts/nonaka.py 退出 0，reports/nonaka.png、refine.csv、nonaka-points.csv。五案均通过调试判据，实验图仅初步核对。下一步固定激波带、加密近壁并核查轴线热流。
+M4 开放本地大网格，PID 2，runs/dense/NxM.log，检查点 NxM/result/latest.h5。先检查计时和稳定性。
+补齐固定周向/径向对照，PID 2，24x24、24x48、48x24，日志与检查点同 runs/dense 约定。复现命令见 scripts/dense.sh。
+M4 192x192 100步计时62.6637s，仅短测。24x24 CFL 0.85 基准完成。后续 python3 scripts/dense_report.py runs/dense。
+48x24 CFL 0.85 退步1373次，模式能量残差未过。PID 2 重跑 48x24-low，CFL 0.45 17000 步，runs/dense/48x24-low.log 和 48x24-low/result/latest.h5。
+M4 CTest 4/4、24x24、24x48、48x48 与 48x24-low 已通过。96x96 和 192x192 场文件通过 VTU 读回，仅计时；48x96 在运行。
+M4 本轮结束。python3 scripts/dense_report.py runs/dense 退出 0，reports/dense.csv、dense.png、dense.sha256、VALIDATION.md。八案五个稳态通过，最大稳态 48x96，192x192 仅短测。下一步固定周向96做径向收敛和轴线核查。
+RAM-C II 三高度及网格对照完成，见 reports/RAMC.md。Release CTest 4/4、pytest 64 项。实验读图和网格收敛尚未验收。
+
+2026-12-26 Git 导入 1b73625。当前里程碑与后续任务见 [PROGRESS.md](PROGRESS.md)。在仓库根目录下执行 source scripts/env.sh && cmake --build build-release -j2 && ctest --test-dir build-release --output-on-failure 退出 0，4/4，含 70 项 pytest，见 build-release/Testing/Temporary/LastTest.log。工作区 tests/diffusion.cpp 有未提交改动。用 git show 1b73625:solver/tests/diffusion.cpp 提取旧测试，按 build-release/CMakeFiles/diffusion_check.dir/flags.make 编译并链接同一 src/ambipolar.cpp.o，退出 5。下一步核对质量补偿后的符号预期并在干净提交重测。
+
+2026-12-27 Air-5 并行开发。Release CTest 4/4，pytest 93。定比热及 Air-5 默认稳态 LU-SGS，加入可选 CFL 渐增、回退和稳态停止。MPI 1/2/4 进程与重分区检查及运行命令见 reports/MPI_AIR5.md。隐式对照见 reports/STEADY.md。Lobb、HEG、单锥原始目录 runs/lobb、runs/heg、runs/cone-1，复查 runs/check5。双锥 runs/dc/{a,b,frozen12,axial}，四进程沿壁加密 9000 步退出 0，未达残差阈值。数值对照见 reports/AIR5.md 和 reports/doublecone/README.md。Air-11 暂缓。
+
+2026-12-27 续。修正 Air-5 非正交壁面梯度和中性扩散通量限制。Release CTest 5/5，含 pytest 99 项，MPI 复查 runs/flux-mpi.log 和 runs/flux-steady.log 通过。详细平衡、非平衡生成率及网格试验说明见 reports/AIR5_NUMERICS.md。HEG III 三档首层通过，热流未达网格无关。独立钝锥见 reports/CHEN_CONE.md。双锥四进程 runs/final-dc 使用新算子从头计算。首批三案汇总后因运行时更新脚本导致外层 bash 退出 2，已检查输入和日志并独立运行联合加密，统一由 report 模式重建。
+四网格 report 模式退出 0，见 reports/doublecone/final/summary.csv，前三组通过，联合加密未通过。所有本轮算例已结束。
+
+2026-12-27 求解器整体迁至仓库根目录，保留已有工作区修改、构建目录及 runs 数据。五个构建目录均重新配置。根目录执行 source scripts/env.sh && cmake --build build-release -j3 && ctest --test-dir build-release --output-on-failure，退出 0，5/5 通过。日志见 build-release/Testing/Temporary/LastTest.log。
+
+2026-12-27 文档整理（M0–M5）。根目录缺少 PROGRESS.md，依据 tasks.json、历史里程碑、迁移后 Release 日志和算例报告重建阶段表，分列程序功能与算例验证。AGENTS.md 增加开发日志维护规则。本次仅复核已有记录，未重跑求解器。下一步优先定位双锥联合加密的高残差区域，见 [进度与验收条件](PROGRESS.md)。
