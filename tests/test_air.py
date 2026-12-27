@@ -20,7 +20,7 @@ def test_frozen(tmp_path,model,geom):
     bc=dict(top='slip',bottom='axis' if geom=='axisymmetric' else 'slip',
             left='farfield',right='outlet')
     if geom=='3d':
-        mesh=root/'cases/cube.msh'
+        mesh=root/'cases/basic/meshes/cube.msh'
         bc={'outside':'farfield'}
     y={'N2':.767,'O2':.233}
     if '11' in model:
@@ -38,7 +38,7 @@ def test_frozen(tmp_path,model,geom):
 
 @air
 def test_air_source(tmp_path):
-    run('solve',root/'cases/air.yaml',tmp_path/'react')
+    run('solve',root/'cases/basic/air/air.yaml',tmp_path/'react')
     with h5py.File(tmp_path/'react/latest.h5') as h:
         print('react',h['properties'][0],h['state'][:])
         assert h['state'][1,0]==1e-7
@@ -88,7 +88,7 @@ def test_air_entropy_wave(tmp_path,model):
         d.mkdir()
         f=case(tmp_path,mesh=str(mesh),model=model,chemistry='frozen',
                heavy_mass_fractions=({'N2':.76699999,'N2+':1e-8,'O2':.233} if '11' in model else {'N2':.767,'O2':.233}),ne_threshold=1e16,
-               initial=[1,800,0,0,101325],order=2,steps=1,
+               initial=[1,800,0,0,101325],scheme='explicit',order=2,steps=1,
                boundaries=dict(top='slip',bottom='slip',left='outlet',right='outlet'))
         prepare(f,d,'solve')
         with h5py.File(d/'input.h5','r+') as h:
@@ -106,21 +106,6 @@ def test_air_entropy_wave(tmp_path,model):
     orders=np.log2(np.divide(errors[:-1],errors[1:]))
     print(model,'density L1 / speed',errors,orders)
     assert orders.min()>1.8
-
-
-@air
-def test_ramc_startup(tmp_path):
-    from ramc import generate
-    generate(tmp_path/'ram',8,6,steps=80,cfl=.3,ft=230000)
-    dest=tmp_path/'out'
-    run('solve',tmp_path/'ram/case.yaml',dest,None,1)
-    with h5py.File(dest/'latest.h5') as h:
-        assert h['state'][0,0]==80
-        assert np.isfinite(h['partial'][:]).all()
-        assert h['partial'][:].min()>=0
-        assert h['partial'][:,:5].max()>0
-    history=np.genfromtxt(dest/'history.csv',names=True,delimiter=',')
-    assert history['reduced_faces'].max()>0
 
 
 @air
@@ -144,11 +129,12 @@ def test_air11_wall_atom_recombination(tmp_path):
 
 @air
 def test_air11_parallel_local(tmp_path,monkeypatch):
-    from ramc import generate
-    generate(tmp_path/'ram',17,8,steps=12,cfl=.18,ft=230000,stretch=True)
-    f=tmp_path/'ram/case.yaml'
-    cfg=yaml.safe_load(f.read_text())
-    cfg.update(order=2,scheme='local')
+    # Retain the thread consistency check on a synthetic pressure jump.
+    channel(tmp_path/'grid.msh',17,8,length=2)
+    f=tmp_path/'case.yaml'
+    cfg=yaml.safe_load((root/'cases/basic/air/ion.yaml').read_text())
+    cfg.update(mesh='grid.msh',steps=12,order=2,scheme='local',
+               boundaries=dict(left='outlet',right='outlet',top='slip',bottom='slip'))
     f.write_text(yaml.safe_dump(cfg))
     for t in ['1','4']:
         monkeypatch.setenv('OMP_NUM_THREADS',t)

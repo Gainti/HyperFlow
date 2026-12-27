@@ -1,6 +1,10 @@
 # HyperFlow
 
-独立的 C++20 单元中心有限体积求解器，当前为本地研究原型。先看 [验证](reports/VALIDATION.md)、[模型边界](docs/model.md)、[速率来源](references/MECHANISMS.md) 和 [项目进度与剩余工作](PROGRESS.md)。**球头热流尚未达到网格收敛，已完成 [RAM-C II](reports/RAMC.md) 飞行探针初步对比，电子密度仍需网格验证。**
+工程算例仅保留 [Nonaka 球头](reports/NONAKA.md)。另见 [MPI 计时](reports/MPI_AIR5.md)和[稳态设置](reports/STEADY.md)。 [Sod 解析解对照](reports/SOD.md)。
+
+查看 [算例目录](cases/README.md)，按基础测试、数值验证和工程算例查找输入、运行命令及对照报告。
+
+独立的 C++20 单元中心有限体积求解器，当前为本地研究原型。先看 [验证](reports/VALIDATION.md)、[模型边界](docs/model.md)、[速率来源](references/MECHANISMS.md) 和 [项目进度与剩余工作](PROGRESS.md)。**球头热流尚未达到网格收敛。**
 
 ## 构建
 
@@ -9,7 +13,7 @@
 ```bash
 sudo apt install cmake g++ pkg-config libeigen3-dev libhdf5-dev python3-yaml python3-numpy python3-h5py python3-vtk9 python3-pytest python3-matplotlib
 bash scripts/verify.sh release
-python3 python/hf.py solve cases/two.yaml -o runs/two
+python3 python/hf.py solve cases/basic/perfect/two.yaml -o runs/two
 ```
 
 完整本地测试另需 git、curl、MPICH、libmetis-dev、libsundials-dev 6.x 和 Mutation++。脚本将外部库和参数保存在 runs 下，不需要系统安装 Mutation++。已有 Eigen 源码可将 EIGEN_SOURCE 指向源码根目录。MPI 包装器和运行器须属于同一实现。
@@ -32,7 +36,7 @@ bash scripts/verify.sh sanitize
 source scripts/env.sh
 ctest --test-dir build-release --output-on-failure
 python3 python/hf.py verify
-python3 python/hf.py solve cases/ion.yaml -o runs/ion-example
+python3 python/hf.py solve cases/basic/air/ion.yaml -o runs/ion-example
 python3 python/profiles.py runs/ion-example --origin 0 0.5 0 --normal 1 0 0 --length 1.99
 bash scripts/study.sh runs/reproduction
 python3 scripts/report.py runs/reproduction reports/reproduction
@@ -41,18 +45,18 @@ python3 scripts/bench.py runs/timing
 
 ## 输入与输出
 
-命令形式为 python3 python/hf.py 操作 配置 -o 目录。mesh 仅转换，check 加 C++ 闭合检查，solve 推进并写出，resume 加 --source 旧目录继续到配置的目标总步数，post 只从已存在的目录重建可视化，verify 运行 pytest，bench 在同一输入下重复三次内核。--ranks 仅支持显式定比热，需编译 DISTRIBUTED。离线分区，进程只读局部场和尾部 ghost，接口由 owner 计算，点对点非阻塞传输后立即等待。分区文件分别写盘，结束后 Python 按全局 ID 汇合并生成 PVTU。中途退出若未汇合可调用 python/distributed.py 的 join，需所有分区检查点步数一致。并行历史仅为各分区局部值。
+命令形式为 python3 python/hf.py 操作 配置 -o 目录。mesh 仅转换，check 加 C++ 闭合检查，solve 推进并写出，resume 加 --source 旧目录继续到配置的目标总步数，post 只从已存在的目录重建可视化，verify 运行 pytest，bench 在同一输入下重复三次内核。--ranks 支持完全气体及 Air-5 的显式、局部伪时间和分区 LU-SGS，需编译 DISTRIBUTED，Air-5 另需 AIR_PROBE。详见 [MPI 验证](reports/MPI_AIR5.md)。离线分区，进程只读局部场和尾部 ghost，接口由 owner 计算，点对点非阻塞传输后立即等待。分区文件分别写盘，结束后 Python 按全局 ID 汇合并生成 PVTU。中途退出若未汇合可调用 python/distributed.py 的 join，需所有分区检查点步数一致。各分区记录局部历史，正常结束后在输出根目录汇合全局历史和壁面数据。
 
 - YAML 的必填键和可选键在 python/hf.py 的 prepare 中校验。mesh 相对于 YAML。geometry 为 planar、axisymmetric 或 3d，scale 是原坐标转米的乘数。initial 为 [kg/m³, m/s, m/s, m/s, Pa]，右状态 right 和切分坐标 split 成对使用。边界分区逐一映射 farfield、inlet、outlet、slip、axis、wall 或 adiabatic。wall 需要 wall_T，单位 K。lid 为上壁 x 速度。完美气体 mu、k 默认零。
 - model 选 perfect、air5-1T、air5-2T、air11-1T、air11-2T。空气需 chemistry 和 heavy_mass_fractions，可选 Tv_T 及 transport=mutation。Air-11 必填 ne_threshold，单位 m⁻³。案例 ion.yaml 是合成的两单元算例。指定测线的输出按单元常值采样，相邻采样点间线性插值，超阈值区间只计测线覆盖部分，端点标志表示仍高于阈值。
-- steps 为步数上限，cfl 在 (0,1]，interval 为检查点间隔，end_time 仅用于 explicit。scheme 可选 explicit、local 或 lu-sgs，flux 默认 hlle，定比热可选 hllc。定比热、Air-5 与 Air-11 均可选 order=2，空气模型使用 HLLE。非稳态高阶积分尚未实现。
+- steps 为步数上限，稳态定比热与 Air-5 默认 lu-sgs，正 end_time 与 Air-11 默认 explicit。lu-sgs 允许 0 < cfl ≤ 10，其他格式上限为 1。渐增、回退和自动停止见 [隐式测试](reports/STEADY.md)，interval 为检查点间隔，end_time 仅用于 explicit。scheme 可选 explicit、local 或 lu-sgs，flux 默认 hlle，定比热可选 hllc。定比热、Air-5 与 Air-11 均可选 order=2，空气模型使用 HLLE。非稳态高阶积分尚未实现。
 - Fluent ASCII 支持十六进制 ID 和面分块，CFF 只实现 meshes/1 下 nodes/coords、faces/nodes、faces/c0、faces/c1 与 zoneTopology 的特定布局。仅测试自制样本。输入要求 c0 在面环右手法向一侧，平面边按右法向，内部反转至外法向。仅处理可正体积分解的闭合单元及平面多边形面。非共形、周期、悬挂、传统二进制及 cas.h5 请先转换为共形 Fluent ASCII。未验证全部导出器、非凸与自交情形。
 - input.h5 schema=1 存网格、ID、单位映射、输入摘要和参数。latest.h5 和 previous.h5 存守恒场、步数和时间，恢复要求网格与物理输入摘要一致。历史单独保存，恢复不会拼接旧记录。field.vtu 为单元值，boundary.vtp 为边界几何和分区，field.pvd 索引末步。history.csv、monitor.csv 与 wall.csv 详细定义见模型文档。
 - scripts/smoke.slurm 仅为单任务模板，未提交服务器。没有上传、发布或选择自研代码许可证。复制源码时排除 build*、runs、缓存和外部资料。
 
 ### 球头近壁网格和 Air-5 二阶
 
-在 solver 目录加载构建所用环境。以下命令在新目录生成网格和配置，默认均匀径向网格，指定 --wall-um 后按等比数列向外增长。参数为首层完整厚度，单位 μm，范围为 (0, 5000/n]。通过 case.yaml 中的 order 选择空间阶，默认 1。时间推进仍为一阶。
+在仓库根目录加载构建所用环境。以下命令在新目录生成网格和配置，默认均匀径向网格，指定 --wall-um 后按等比数列向外增长。参数为首层完整厚度，单位 μm，范围为 (0, 5000/n]。通过 case.yaml 中的 order 选择空间阶，默认 1。时间推进仍为一阶。
 
 ```bash
 python3 python/sphere.py runs/mesh-demo 24 24 --wall-um 75

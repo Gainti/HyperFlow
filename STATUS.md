@@ -55,3 +55,12 @@ RAM-C II 三高度及网格对照完成，见 reports/RAMC.md。Release CTest 4/
 2026-12-27 求解器整体迁至仓库根目录，保留已有工作区修改、构建目录及 runs 数据。五个构建目录均重新配置。根目录执行 source scripts/env.sh && cmake --build build-release -j3 && ctest --test-dir build-release --output-on-failure，退出 0，5/5 通过。日志见 build-release/Testing/Temporary/LastTest.log。
 
 2026-12-27 文档整理（M0–M5）。根目录缺少 PROGRESS.md，依据 tasks.json、历史里程碑、迁移后 Release 日志和算例报告重建阶段表，分列程序功能与算例验证。AGENTS.md 增加开发日志维护规则。本次仅复核已有记录，未重跑求解器。下一步优先定位双锥联合加密的高残差区域，见 [进度与验收条件](PROGRESS.md)。
+
+
+## 2026-12-27 M4 工程算例清理
+
+按要求仅保留 Nonaka，删除其他工程输入、专用脚本、结果和报告。历史条目中的旧路径已失效。Air-11 线程一致性改用合成压力跳变，原工程启动测试随算例移除。未改求解器，空气模块待恢复依赖后复测。
+
+### M2 / M4 剖面复查
+
+710cd7b 加既有根目录迁移。初次系统 Python 缺 h5py，退出 1，原 Release 缺 libmutation++.so。改用 ~/venvs/pyfr/bin/python，PYTHONPATH=$PWD/python:/usr/lib/python3/dist-packages。按 reports/SOD.md 的 cmake、求解与绘图命令执行，均退出 0。构建日志 /tmp/sodbuild.log，求解日志 /tmp/hfsod.log，原始结果 runs/sod-view。222 步到 0.2 s，密度 L1 0.00279650，守恒检查通过。复用 runs/refine/{b,d}/result 的近轴数据，五组分和逐点误差小于 1e-12，见 reports/nonaka-profiles.png。未复算反应流，无独立驻点线温度或组分参考。未运行 pytest 全套。

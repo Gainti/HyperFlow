@@ -125,11 +125,10 @@
           "artifact": "reports/dense.csv"
         }
       ],
-      "next": "Verify Nonaka wall heat flux and RAM-C II probe grid convergence. Complete 15 cases, Wieting and 3D double cone.",
+      "next": "Prioritize Nonaka wall heat and shock location grid convergence.",
       "reports": [
         "reports/NONAKA.md",
-        "reports/RAMC.md",
-        "reports/ram2/summary.csv"
+        "reports/STEADY.md"
       ]
     },
     {
@@ -150,7 +149,10 @@
           "artifact": "reports/times.csv"
         }
       ],
-      "next": "Implicit mixture MPI, distributed restart without serial merge and server measurements"
+      "next": "Distributed restart without serial merge, same-tolerance scaling and server measurements",
+      "reports": [
+        "reports/MPI_AIR5.md"
+      ]
     }
   ],
   "progress": "PROGRESS.md"
