@@ -1,0 +1,8 @@
+{
+  "method": "peak pressure gradient along grid rows, midpoint; nearest-axis cell row",
+  "standoff_over_radius": 0.10606394499554317,
+  "edge": false,
+  "heat_W": 4393.5010606713395,
+  "peak_W_m2": 30468629.829906277,
+  "accepted": false
+}

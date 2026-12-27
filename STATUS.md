@@ -81,3 +81,25 @@ python python/hf.py solve cases/verification/sod/case.yaml -o runs/archive-check
 均匀流各 10 步保持初始守恒量，Sod 222 步到 0.2 s，密度 L1 0.00279650。隔离副本 /tmp/hf-case-test-NWyy 执行 python scripts/case_profiles.py sod、python scripts/case_profiles.py nonaka、python scripts/nonaka.py，首条传入主工作区 runs/archive-check/sod 的绝对路径。均退出 0。Sod 逐点、Nonaka 激波与网格汇总和原表一致。Air-11 旧测线来自 runs/ion-final，已核对网格哈希与配置。未复算空气算例，当前缺 libmutation++.so 和外部速率数据。未运行全套 pytest。
 
 用 python3 的 runpy.run_path 直接执行 tests/test_case_archive.py 三项检查，均通过。python3 -m compileall -q tests scripts python、scripts 下各 shell 脚本的 bash -n 均退出 0。隔离副本运行 bash scripts/package.sh，解包后 sha256sum -c source.sha256 退出 0，92 项通过，日志 /tmp/hf-case-test-NWyy/package-check.log。
+
+## 2026-12-27 M2/M4 Nonaka 重新建案、稳态推进与 CFL
+
+在 b3512f5 和现有未提交的根目录迁移、BDF2 工作区上开发。上节的双网格报告已撤下，不再作为 M4 验收依据。旧目录移出案例树，未读入任何旧场。从 python/sphere.py 重新生成 48、72、96、144 平方网格，首层 1800/n μm。Poppler 提取 2024-07-03 教程第 23 页图 8、9，参考表与脚本见[报告](cases/engineering/nonaka/README.md)。
+
+原 build-release 指向仓库根目录，依赖已丢失。下载初次沙箱 curl 7，恢复锁定的 Mutation++ 40267651 源码后使用系统 Eigen3 替代其 FetchContent，在 /tmp/mpp-build 编译安装到 /tmp/hf-lib，退出 0。scripts/get_rates.sh 下载的 Air-5 表通过 python/park.py 摘要校验。h5py 3.11.0 临时安装于 /tmp/npy。source /tmp/ne 加载 scripts/env.sh，设 FLOW=$PWD/build-nc/flow、PYTHONPATH 另含 /tmp/npy 和 /tmp/hf-bdf-testlib。cmake -S . -B build-nc -DCMAKE_BUILD_TYPE=Release -DAIR_PROBE=ON -DDISTRIBUTED=ON 和 cmake --build build-nc -j2 成功，日志 /tmp/nc-build、/tmp/nc-all，后续增量构建 /tmp/nc-build2 至 /tmp/nc-build5、/tmp/nc-mpi-build。未启用 REACTOR。
+
+bash scripts/nonaka.sh runs/nc-probe --cfl 1 5 20 --steps 800 先复现高 CFL 失稳。加入独立起始 CFL、自适应回退恢复、痕量负预测计数及冻结声速输出。按报告命令逐目标单独运行 runs/nc-scan/{f目标,a目标}，各案单线程。固定 2、5、10、20、50、100 退出 1，源项扰动状态反演失败，之前已多次减半。固定 1 与自适应 5、20、100 退出 0，2000 步未稳态。python3 scripts/nonaka.py runs/nc-scan 退出 0。对应原始日志在各批次 .log 和各案 solve.log。
+
+新增可选无黏通量邻块 Jacobian，保持旧对照。runs/nc-flux 以 --flux --steps 3000 逐目标从头运行，固定 1、2、5、10、20、50、100、200、500 及自适应 5、100。50、100 所在会话退出 143，无正常终态。部分大 CFL 收支小而模式能残差振荡。追加 runs/nc-damped（--flux --relax 0.25/0.4/0.55 --steps 4500 --cfl 100）、runs/nc-mode（--flux --mode --steps 3500 --cfl 20/100）及 runs/nc-upper（--flux --mode --relax 0.4 --steps 4200 --cfl 1000/2000/5000/10000）。runs/nc-grid 按 --grid 72/96/144 --flux --steps 50000 --cfl 10 测试跨网格表现。每 200 步写 latest.h5 和 previous.h5。恢复方法见报告。每批次含每案独立输入、监视器、退出码和计时，不以短程最大值推断稳定上限。
+
+首次 CTest 在生成新报告前因两处旧链接失败。修订后 ctest --test-dir build-nc --output-on-failure 4/4 通过（runs/nc-ctest2.log），python3 -m pytest -q -rs tests 102 通过、1 项 REACTOR 跳过（runs/nc-pytest.log）。沙箱内 HYDU_sock_listen 失败，外部 python3 tests/mpi_nonaka.py runs/nc-mode-mpi 及 python3 tests/mpi_steady.py runs/nc-mpi3 均退出 0，日志同名 .log。2 进程新选项重启结果与连续运行逐项相同，标准反应通道 1、2、4 进程通过原比较。
+
+### 2026-12-27 M4 冷区局部 CFL 与末段收尾
+
+固定 20 的第 3000 步收支误差 6.81e-8，但振动能归一化残差约 8.43e-3。CFL 1 的振动能残差持续下降。基于该证据在 runs/nc-base 重新测试 --flux --cfl 0.5/1 --steps 14000，runs/nc-cold 使用 --flux --mode --cold 0.25/0.5/0.8 --cfl 100 --ramp 250 --steps 6000，runs/nc-finish 使用 --flux --cfl 10/100/500/10000 --finish 1250 1 --steps 6000。每个目标独立从均匀来流开始。局部 CFL 按模式比热缩放，另保留不限制局部 CFL 的全局收尾阶段作为独立对照。首次 3000 步试验统计见案例结果 flux-summary.csv。
+
+cmake --build build-nc --target flow 及 flow_mpi 分别增量编译，见 /tmp/nc-build6、/tmp/nc-build7、/tmp/nc-mpi6、/tmp/nc-mpi7。ctest --test-dir build-nc --output-on-failure 4/4（runs/nc-ctest4.log）；python3 -m pytest -q -rs tests 108 通过，REACTOR 跳过 1（runs/nc-pytest4.log）。python3 tests/mpi_nonaka.py runs/nc-phase-mpi 及 python3 tests/mpi_steady.py runs/nc-phase-main 退出 0，日志同名 .log。双进程重启差值为零，标准通道 1/2/4 进程对比通过。新功能均为显式选项，未放宽验收判据。
+
+### 2026-12-27 M4 阶段切换回归和局部控制失败
+
+build-nc 增量构建见 /tmp/nc-build7 和 /tmp/nc-mpi7。相同 CTest 和 pytest 命令在 runs/nc-ctest4.log、runs/nc-pytest4.log 记录 4/4、108 通过和 1 项 REACTOR 跳过。python3 tests/mpi_nonaka.py runs/nc-phase-mpi 和 python3 tests/mpi_steady.py runs/nc-phase-main 退出 0，日志同名。runs/nc-cold/f.25 和 f.8 退出 1，局部 Tv 降至反演下界 100 K，源项扰动不能恢复状态。保留诊断，未放宽温度边界。runs/nc-upper 已达 CFL 10000，仍须检查全部残差。阶段命令和检查点见前节。初次暂存被沙箱的只读 Git 索引阻止，切换至获准的索引操作。仅纳入涉及本次修改的文件，根目录构建仍依赖先前迁移工作区。

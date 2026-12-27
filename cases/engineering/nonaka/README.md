@@ -1,45 +1,59 @@
-# Nonaka 球头激波与近壁网格
+# Nonaka 迎风半球 · 双温空气隐式稳态试验
 
-[工况与来源](reference/conditions.yaml) · [16×16 输入](b/case.yaml) · [24×24 输入](d/case.yaml) · [参考点](reference/shock.csv) · [网格研究](../../checks/regression/README.md#本地加密网格研究)
+从均匀来流重新计算，不读旧流场。本页区分短程试验与达到稳态的结果。原 BDF2 结果已撤下。
 
-两套输入均指定显式推进，与历史计算一致。原始工况 d 使用当时的显式默认值。
+## 工况与参考量
 
-[网格、云图及曲线](results/nonaka.png) · [结果汇总](results/refine.csv) · [逐点数据](results/nonaka-points.csv)
+[Eilmer 2024-07-03 教程 §3.4](https://gdtk.uqcloud.net/pdfs/eilmer-tutorial-guide-2024-07-03.pdf#page=19) 和 [GDTk 2T 输入](https://github.com/gdtk-uq/gdtk/blob/master/examples/lmr/2D/sphere-nonaka/2T/job.lua) 给出半径 7 mm、速度 3490 m/s、压力 4850 Pa、T = Tv = 293 K 的轴对称来流，氮气和氧气质量分数分别为 0.767、0.233。由混合气体状态方程取密度 0.0574374 kg/m³。教程用 Gupta 双温反应、激波拟合和两阶段移动网格，公开输入用滑移壁。HyperFlow 保留 Park93-GDTk、Mutation++ 输运与能量交换、无滑移非催化 300 K 冷壁。模型、壁面及激波处理差异共同影响结果，单次比较不能分离各自贡献。
 
-## 条件和对照方法
+[工况](reference/conditions.yaml) · [图 8 和图 9 曲线坐标](reference/tutorial.csv)。脚本从 PDF 第 23 页读取矢量折线和实验标记中心。图 8 的角度单位为度，纵坐标为径向脱体距离 Δ/R，upper 和 lower 为实验两侧，Eilmer 为计算曲线。图 9 使用距球面距离除以半径，T 与 Tv 单位 K，五组分质量分数按对数轴还原。折线顶点并非原始采样表，实验不确定度和矢量简化误差未知。
 
-依据 [GDTk Eilmer §8.1](https://gdtk.uqcloud.net/docs/eilmer/gallery-of-examples-v4/) 的 Nonaka 等 2000 年图 10 工况。半径 7 mm，速度 3490 m/s，压力 4850 Pa，氮氧质量比 0.767/0.233。293 K 是 GDTk 复现假设。这里另假定两温壁温均为 300 K，非催化。使用 Air-5 双温、Park93-GDTk、Mutation++ 输运、显式 CFL 0.25。外半径 12 mm。阶数表示对流空间重构阶数。
+## 网格与判据
 
-[公开对照图](https://gdtk.uqcloud.net/docs/eilmer/gallery-of-examples-v4/gallery/nonaka-2T-model-shock-shape.png) SHA256 为 67f8b3518ebfe28fc55e0326842001b33e98e703d9f75424fbd3e560c230af8b。手工读取上下两侧实验符号的近似中点，未采用 Eilmer 计算实线。横轴像素 166–523 对应 0–90°，纵轴像素 425–68 对应 0–0.6。按 5° 间隔读数，原始纵坐标在 [实验读图表](reference/shock.csv)。纵向 ±2 像素相当于 Δ/R 约 ±0.0034，仅为读图尺度，未包含上下侧差异、测量不确定度或图像转绘误差。
+[48²](grid48/case.yaml)、[72²](grid72/case.yaml)、[96²](grid96/case.yaml)、[144²](grid144/case.yaml) 分别含 2304、5184、9216、20736 个单元，首层厚度分别为 37.5、25、18.75、12.5 μm。用 python/sphere.py 生成贴体同心网格，等角度覆盖 0–90°，法向几何拉伸至半径 12 mm，轴线对称、赤道外推、外边界远场。采用二阶重构、HLLE、固定网格和 Block LU-SGS 伪时间。每案单进程、单线程，500 步从 CFL 0.5 几何渐增。下表中固定指升阶后目标固定，仍会对非法更新整步减半。局部回退单元使用至多 1 的显式 CFL。
 
-沿每一排径向单元寻找最大压力梯度，取相邻中心中点，按距球心距离除以半径再减一得到 Δ/R。图中白虚线标注提取位置。首排有非零极角，不能等同 0°。逐点沿角度线性插值，仅对五案共同覆盖且梯度峰不在边缘的实验角度计算误差，空值表示缺少有效区间。half_spacing_R 是近轴峰所在两中心半间距除以半径，仅表示定位分辨率。MAE、RMSE 和 max_abs 均为 Δ/R 的绝对量。实验验收阈值尚未冻结。
+所有方程空间残差取绝对值之和，按各自历史峰值归一化（峰值不超过 1e-14 时保留绝对值），最大值须 ≤ 1e-6。质量、能量净流出除以相应绝对通量和的一半，取绝对值须 ≤ 1e-5。末 200 步总热流、峰值热流、轴向力及峰值电子数密度的极差相对窗口最大绝对值须 ≤ 1e-4。达到步数上限单独标记。只对通过上述检查的同组运行计算加速比。
+
+近轴取第一排单元中心。沿每条径向线在正压力梯度最大处取相邻单元中心中点，以半间距表示定位尺度。激波位置在支撑角度内线性插值到参考点，拒绝边缘标记，无轴上外推。温度及组分在激波层内共同坐标比较，温度误差用 K，组分比较 log10 质量分数的绝对差。aligned 同时平移激波位置用于观察松弛，保留原始坐标结果。
+
+## 原面耦合的 48² 扫描
+
+[全部 10 组统计](results/summary.csv) · [实际 CFL、密度残差与重试](results/scan.png)。固定目标 2、5、10、20、50、100 在源项 Jacobian 扰动时失败。固定目标 1 到 2000 步仍有 249 次重试，全方程最大归一化残差 0.0812。自适应目标 5、20、100 在 2000 步分别为 0.0253、0.0317、0.0248，均未稳态。目标 100 最高实际 CFL 1.462，末步 0.840，46.3% 的单元更新使用局部显式回退，其中约 99.1% 涉及低于 1e-12 的痕量组分负预测。此比例不能直接解释为整步拒绝率。
+
+[未收敛对照示意](results/g48-c100-adaptive/unconverged/comparison.png) · [网格和流场](results/g48-c100-adaptive/unconverged/fields.png) · [收敛历史](results/g48-c100-adaptive/unconverged/convergence.png) · [逐项残差](results/g48-c100-adaptive/unconverged/diagnostic.json)。以上均为过程诊断，不能用于正式验收。
 
 ## 复现
 
-在仓库根目录配置好依赖后运行。每个算例需新目录，已有五案可直接执行最后一条。
+从仓库根目录使用启用 AIR_PROBE 的 Release 构建。依赖及速率来源见[项目说明](../../../README.md)。配置 FLOW、GDTK_RATES、MPP_DATA_DIRECTORY 和 PYTHONPATH 后执行。参考提取需 Poppler 的 pdftocairo。脚本只接受指定版本 PDF。每个批次使用新目录，求解失败时保留日志并返回非零，仍可单独生成汇总。
 
 ```bash
-source scripts/env.sh
-bash scripts/refine.sh runs/refine/a 16 16 1 12000 --wall-um 100
-bash scripts/refine.sh runs/refine/b 16 16 2 12000 --wall-um 100
-bash scripts/refine.sh runs/refine/c 16 16 2 12000
-bash scripts/refine.sh runs/refine/d 24 24 2 20000 --wall-um 75
-bash scripts/refine.sh runs/refine/e 16 16 2 18000 --wall-um 50
-python3 scripts/nonaka.py
+python3 scripts/nonaka_reference.py /tmp/nonaka-ref.pdf /tmp/tutorial.csv
+bash scripts/nonaka.sh runs/test-fixed --steps 2000 --cfl 1 2 5 10 20 50 100
+bash scripts/nonaka.sh runs/test-adaptive --adaptive --steps 2000 --cfl 5 20 100
+bash scripts/nonaka.sh runs/test-flux --flux --steps 3000 --cfl 1 2 5 10 20 50 100 200 500
+python3 scripts/nonaka.py runs/test-flux --output runs/test-flux-report
 ```
 
-16×16 的首层 50 μm 算例使用 256 个单元。若在整个 5 mm 径向区间保持 50 μm 均匀间距，同样 16 个角向单元需 1600 个单元。局部加密节省 84% 单元，仅比较相同首层厚度，外层与激波区精度需另行确认。调整首层厚度也会改变激波区的间距。
+计时仅覆盖求解器进程。扫描时独立算例共享 CPU，耗时受并发影响。运行目录保留输入、全量历史、末步及上个检查点。短程试验需保留 steps 配置，续算时只增加 steps 并运行 python3 python/hf.py resume 修改后的配置 --source 原输出目录 -o 新目录。续算重置收敛窗口，正式计时从头开始。
 
-## 本轮结果
+## 邻块通量线性化与大 CFL
 
-五案均通过稳态调试判据。5° 至 85° 共 17 点，24×24 二阶首层 75 μm 的 Δ/R 平均绝对偏差 0.01038，均方根偏差 0.01180，最大绝对偏差 0.02103。近轴首排 2.50° 处 Δ/R 为 0.11381，半间距为 0.00954R。图上零度约 0.113，未纳入误差。
+[3000 步扫描](results/flux-summary.csv) · [收敛对照](results/flux-scan.png)。sgs_flux_jacobian 在上下扫掠中加入无黏通量导数。各项开关、局部与全局 CFL 定义见[技术说明](../../../docs/model.md#lu-sgs-稳态-cfl-试验)。
 
-同一 16×16 首层 100 μm 网格，一阶与二阶 MAE 分别为 0.01187 与 0.01181，差异小于读图尺度。未证明激波位置显著改善。固定二阶与单元数，首层从 100 降至 50 μm，峰值热流从 13.52 增至 19.76 MW/m²，变化约 46%。近轴热流出现低谷。应分别检查轴线边界、径向与角向分辨率，保持激波带间距固定再加密近壁，并独立对照热流实验。该图只验证激波轮廓趋势。
+| 目标 | 控制 | 最大归一化残差 | 最大相对收支误差 | 末 200 步最大漂移 | 整步减半次数 |
+|---|---|---:|---:|---:|---:|
+| 1 | 固定 | 0.000219 | 2.13e-05 | 0.000158 | 4 |
+| 2 | 固定 | 0.0107 | 1.52e-06 | 3.64e-06 | 213 |
+| 5 | 固定 | 0.00594 | 6.76e-07 | 5.36e-06 | 975 |
+| 10 | 固定 | 0.00554 | 9.13e-08 | 9.88e-06 | 1135 |
+| 20 | 固定 | 0.00843 | 6.81e-08 | 9.2e-06 | 1166 |
+| 200 | 固定 | 0.00843 | 8.77e-07 | 1.26e-05 | 1164 |
+| 500 | 固定 | 0.00813 | 1.3e-06 | 1.08e-05 | 1203 |
+| 5 | 自适应 | 0.000123 | 8.77e-07 | 5.32e-06 | 31 |
+| 100 | 自适应 | 0.000277 | 3.42e-07 | 8.44e-06 | 32 |
 
-## 近轴温度与质量分数
+这些试验均未收敛。固定目标 20 时即使收支和漂移通过，模式能残差仍超限。固定目标 50、100 的首轮会话退出 143，未取得完整终态，不纳入表格。测试时不同进程同时争用本机 CPU，耗时仅供排查。
 
-![两组网格的近轴剖面](results/nonaka-profiles.png)
+用 python3 scripts/nonaka_status.py runs/nc-flux runs/nc-grid 读取运行中或已结束的完整记录。partial 表示仅有部分历史，进程是否仍在运行要另行核查。后处理可用 --output 将结果写入独立目录。--mode 启用模式热扩散谱半径，--relax 0.4 设定修正量系数，--cold 0.5 使局部 CFL 随比热变化。--finish 1250 1 从第 1251 步使用 CFL 1。
 
-[工况 b 数据](results/nonaka-b.csv)与[工况 d 数据](results/nonaka-d.csv)取自上述历史计算的 result/stagnation.csv。用 python/stagnation.py 提取邻接轴边界的首排单元中心，分别位于 3.75° 和 2.50°。横轴为距球面距离，按球心距减 7 mm 计算，图放大前 2 mm，CSV 保留全段，坐标单位 m，压力 Pa。温度实线为 T，虚线为 Tv，竖点线为压力梯度峰定位的激波。五组分质量分数为各分密度除以总密度。
-
-两案同时改变了采样角度、网格数和首层高度。该图仅比较数值解，未插值到 0°，无独立驻点线温度或组分参考数据，不能判定这两项的实验误差或网格收敛。使用 `python3 scripts/case_profiles.py nonaka` 从归档 CSV 重绘。
+冷区控制只供定位问题。C∞ 为 0.25、0.8 的试验在个别单元 Tv 达到反演下界 100 K 后无法计算源项扰动。未放宽物性范围，不建议将 --cold 作为生产设置。

@@ -1,6 +1,6 @@
 # HyperFlow
 
-HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有限体积求解器，目前用于研究与回归测试。Nonaka 球头热流尚未达到网格收敛。
+HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有限体积求解器，目前用于研究与回归测试。Nonaka 双温球头正在重新验证。
 
 [算例库](cases/README.md) · [Sod 激波管](cases/verification/sod/README.md) · [Nonaka 球头](cases/engineering/nonaka/README.md) · [项目进度](PROGRESS.md)
 
@@ -55,22 +55,18 @@ python3 scripts/bench.py runs/timing
 
 - YAML 的必填键和可选键在 python/hf.py 的 prepare 中校验。mesh 相对于 YAML。geometry 为 planar、axisymmetric 或 3d，scale 是原坐标转米的乘数。initial 为 [kg/m³, m/s, m/s, m/s, Pa]，右状态 right 和切分坐标 split 成对使用。边界分区逐一映射 farfield、inlet、outlet、slip、axis、wall 或 adiabatic。wall 需要 wall_T，单位 K。lid 为上壁 x 速度。完美气体 mu、k 默认零。
 - model 选 perfect、air5-1T、air5-2T、air11-1T、air11-2T。空气需 chemistry 和 heavy_mass_fractions，可选 Tv_T 及 transport=mutation。Air-11 必填 ne_threshold，单位 m⁻³。配置 cases/basic/ion/case.yaml 是合成的两单元算例。指定测线的输出按单元常值采样，相邻采样点间线性插值，超阈值区间只计测线覆盖部分，端点标志表示仍高于阈值。
-- steps 为步数上限，稳态定比热与 Air-5 默认 lu-sgs，正 end_time 与 Air-11 默认 explicit。lu-sgs 允许 0 < cfl ≤ 10，其他格式上限为 1。渐增、回退和自动停止见 [隐式测试](cases/checks/steady/README.md)，interval 为检查点间隔，end_time 仅用于 explicit。scheme 可选 explicit、local 或 lu-sgs，flux 默认 hlle，定比热可选 hllc。定比热、Air-5 与 Air-11 均可选 order=2，空气模型使用 HLLE。非稳态高阶积分尚未实现。
+- steps 为步数上限，稳态定比热与 Air-5 默认 lu-sgs，正 end_time 与 Air-11 默认 explicit。lu-sgs 的试验输入上限为 10000，bdf2 上限为 10，其他格式上限为 1。渐增、回退和自动停止见 [隐式测试](cases/checks/steady/README.md)，interval 为检查点间隔，end_time 适用于 explicit 和 bdf2。scheme 可选 explicit、local、lu-sgs 或 bdf2，flux 默认 hlle，定比热可选 hllc。定比热、Air-5 与 Air-11 均可选 order=2，空气模型使用 HLLE。隐式二阶物理时间格式 bdf2 使用固定步长 end_time/steps，限串行定比热与 Air-5 双温，暂不支持断点续算。
 - Fluent ASCII 支持十六进制 ID 和面分块，CFF 只实现 meshes/1 下 nodes/coords、faces/nodes、faces/c0、faces/c1 与 zoneTopology 的特定布局。仅测试自制样本。输入要求 c0 在面环右手法向一侧，平面边按右法向，内部反转至外法向。仅处理可正体积分解的闭合单元及平面多边形面。非共形、周期、悬挂、传统二进制及 cas.h5 请先转换为共形 Fluent ASCII。未验证全部导出器、非凸与自交情形。
 - input.h5 schema=1 存网格、ID、单位映射、输入摘要和参数。latest.h5 和 previous.h5 存守恒场、步数和时间，恢复要求网格与物理输入摘要一致。历史单独保存，恢复不会拼接旧记录。field.vtu 为单元值，boundary.vtp 为边界几何和分区，field.pvd 索引末步。history.csv、monitor.csv 与 wall.csv 详细定义见模型文档。
 - scripts/smoke.slurm 仅为单任务模板，未提交服务器。没有上传、发布或选择自研代码许可证。复制源码时排除 build*、runs、缓存和外部资料。
 
-### 球头近壁网格和 Air-5 二阶
+### Nonaka 球头
 
-在仓库根目录加载构建所用环境。以下命令在新目录生成网格和配置，默认均匀径向网格，指定 --wall-um 后按等比数列向外增长。参数为首层完整厚度，单位 μm，范围为 (0, 5000/n]。通过 case.yaml 中的 order 选择空间阶，默认 1。时间推进仍为一阶。
+[输入、结果和复现说明](cases/engineering/nonaka/README.md)。采用二阶 LU-SGS 稳态推进，固定网格捕捉激波。教程图 8 和图 9 用于对照。输入上限不代表稳定上限。批处理单案使用单线程，求解器要启用 AIR_PROBE 并配置 GDTK_RATES、MPP_DATA_DIRECTORY。失败案保留日志，批处理返回非零。
 
 ```bash
-python3 python/sphere.py runs/mesh-demo 24 24 --wall-um 75
-bash scripts/refine.sh runs/demo 16 16 2 12000 --wall-um 100
+bash scripts/nonaka.sh runs/nonaka-new --grid 48 --cfl 1 2 5 --steps 2000
+python3 scripts/nonaka.py runs/nonaka-new --output runs/nonaka-new-report
 ```
 
-第二条命令直接生成并运行 Park93-GDTk 球头算例，需配置 GDTK_RATES 和 Mutation++。详见 [Nonaka 对照与复现](cases/engineering/nonaka/README.md)。
-
-### 本地加密网格研究
-
-小网格用于回归，本地允许按资源运行更大网格。加载环境后用 `bash scripts/dense.sh runs/dense-new` 在新目录复算本轮球头研究，最多同时运行 7 个单线程算例。脚本需 GNU time。96×96 和 192×192 仅短测。单例可用 `CFL=0.85 bash scripts/refine.sh runs/dense-demo 48 48 2 11000 --wall-um 37.5`，未设置 CFL 时保留原值 0.25。各案的 result/latest.h5 为检查点，result/diagnostic.json 给出稳态检查。绘图使用 cases/engineering/nonaka/reference/shock.csv 中的原有读图数据。
+[时间离散说明](docs/model.md#隐式二阶物理时间) · [时间加密测试](tests/test_bdf2.py)

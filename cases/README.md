@@ -7,9 +7,7 @@
 | 算例报告 | 输入 | 参考数据 | 计算结果 |
 | --- | --- | --- | --- |
 | [Sod 激波管](verification/sod/README.md) | [200 单元](verification/sod/case.yaml) | [解析解](verification/sod/reference/exact.csv) | [对照图](verification/sod/results/sod.png) · [逐点值](verification/sod/results/sod.csv) |
-| [Nonaka 球头](engineering/nonaka/README.md) | [16×16](engineering/nonaka/b/case.yaml) · [24×24](engineering/nonaka/d/case.yaml) | [工况](engineering/nonaka/reference/conditions.yaml) · [激波读图](engineering/nonaka/reference/shock.csv) | [激波对比](engineering/nonaka/results/nonaka.png) · [近轴剖面](engineering/nonaka/results/nonaka-profiles.png) · [网格误差](engineering/nonaka/results/refine.csv) |
-
-Nonaka 的温度与组分图只比较两组网格的近轴解。只有激波轮廓有实验读图对照。
+| [Nonaka 球头](engineering/nonaka/README.md) | [48×48](engineering/nonaka/grid48/case.yaml) · [72×72](engineering/nonaka/grid72/case.yaml) · [96×96](engineering/nonaka/grid96/case.yaml) · [144×144](engineering/nonaka/grid144/case.yaml) | [工况](engineering/nonaka/reference/conditions.yaml) · [图 8、9](engineering/nonaka/reference/tutorial.csv) | [CFL 扫描](engineering/nonaka/results/summary.csv) |
 
 ## 基础测试
 
@@ -29,7 +27,7 @@ Nonaka 的温度与组分图只比较两组网格的近轴解。只有激波轮�
 ```bash
 python3 python/hf.py solve cases/verification/sod/case.yaml -o runs/sod
 python3 -m pytest -q tests/test_flow.py::test_sod
-python3 python/hf.py solve cases/engineering/nonaka/b/case.yaml -o runs/nonaka-b
+python3 python/hf.py solve cases/engineering/nonaka/grid48/case.yaml -o runs/nonaka-grid48
 ```
 
 ## 跨算例验证

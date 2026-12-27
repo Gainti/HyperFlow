@@ -1,19 +1,17 @@
-version: 1
-redistribution: links_only
+version: 2
 cases:
   nonaka:
-    source: https://gdtk.uqcloud.net/docs/eilmer/gallery-of-examples-v4/
-    locator: "8.1, Nonaka et al. 2000 figure 10"
+    source: https://gdtk.uqcloud.net/pdfs/eilmer-tutorial-guide-2024-07-03.pdf
+    locator: "Section 3.4, p.23, Figures 8 and 9"
+    job: https://github.com/gdtk-uq/gdtk/blob/master/examples/lmr/2D/sphere-nonaka/2T/job.lua
     geometry: sphere
     radius_m: 0.007
     speed_m_s: 3490
     pressure_Pa: 4850
-    assumed_temperature_K: 293
+    temperature_K: 293
     mass: {N2: 0.767, O2: 0.233}
-    wall: {assumed_T_K: 300, assumed_Tv_K: 300, assumed_catalysis: none}
-    target: [shock_standoff_over_radius, shock_shape]
-    status: blocked_original_scaled_contour_and_uncertainty
-    preliminary_comparison: cases/engineering/nonaka/README.md
-    probes: null
+    reference_model: Gupta-2T, shock fitting, slip
+    hyperflow_model: Park93-GDTk, shock capturing, noncatalytic wall at 300 K
+    curves: tutorial.csv
     measurement_error: null
     digitization_error: null

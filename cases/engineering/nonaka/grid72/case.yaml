@@ -1,0 +1,31 @@
+boundaries:
+  bottom: axis
+  left: farfield
+  right: wall
+  top: outlet
+cfl: 5
+cfl_adaptive: true
+cfl_backoff: true
+cfl_ramp_steps: 500
+cfl_start: 0.5
+chemistry: park93-gdtk
+geometry: axisymmetric
+heavy_mass_fractions:
+  N2: 0.767
+  O2: 0.233
+initial:
+- 0.057437418348466406
+- 3490
+- 0
+- 0
+- 4850
+interval: 200
+mesh: sphere.msh
+model: air5-2T
+order: 2
+scale: 1.0
+scheme: lu-sgs
+steady_window: 200
+steps: 50000
+transport: mutation
+wall_T: 300

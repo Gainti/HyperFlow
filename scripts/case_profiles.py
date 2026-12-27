@@ -1,4 +1,4 @@
-"""Plot the repository Sod test and archived Nonaka near-axis cell rows."""
+"""Plot the repository Sod test."""
 import argparse
 from pathlib import Path
 
@@ -48,33 +48,10 @@ def sod(directory):
     fig.savefig(out/'sod.png', dpi=170)
 
 
-def nonaka():
-    out = cases/'engineering/nonaka/results'
-    fig, axes = plt.subplots(2, 3, figsize=(12, 6), layout='constrained')
-    fig.suptitle('Nonaka   /   near-axis cell centres   /   numerical profiles')
-    for key, label, color in [('b', '16×16', '#cc542a'), ('d', '24×24', '#15577c')]:
-        data = np.loadtxt(out/f'nonaka-{key}.csv', delimiter=',', skiprows=1)
-        np.testing.assert_allclose(data[:, 5:].sum(1), 1, atol=1e-12, rtol=0)
-        distance = np.hypot(*data[:, :2].T)*1000-7
-        shock = np.loadtxt(out/f'shock-{key}.csv', delimiter=',', skiprows=1)[0]
-        for ax, i, name in zip(axes.flat, [2, 5, 6, 7, 8, 9],
-                               ['Temperature (K)', 'N', 'O', 'NO', 'N₂', 'O₂']):
-            ax.plot(distance, data[:, i], '.-', color=color, label=label)
-            ax.axvline(np.hypot(*shock[:2])*1000-7, color=color, alpha=.45, ls=':')
-            ax.set(xlim=(0, 2), title=name if i == 2 else 'Mass fraction  /  '+name)
-        axes[0, 0].plot(distance, data[:, 3], '--', color=color)
-    axes[0, 1].legend()
-    fig.supxlabel('Distance from sphere (mm)     •     solid T, dashed Tv, dotted shock position')
-    fig.savefig(out/'nonaka-profiles.png', dpi=170)
-
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='case', required=True)
     commands.add_parser('sod').add_argument('directory', type=Path)
-    commands.add_parser('nonaka')
     args = parser.parse_args()
     if args.case == 'sod':
         sod(args.directory)
-    else:
-        nonaka()

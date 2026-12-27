@@ -80,52 +80,17 @@
       "status": "partial",
       "checks": [
         {
-          "cmd": "bash scripts/forebody.sh runs/park2 with CHEMISTRY=park93-gdtk",
+          "cmd": "python -m pytest -qs tests/test_bdf2.py",
           "exit": 0,
-          "artifact": "runs/park2-retry.log"
+          "artifact": "runs/nonaka-implicit/targeted.log"
         },
         {
-          "cmd": "bash scripts/coarse.sh runs/park2 with CHEMISTRY=park93-gdtk",
+          "cmd": "python3 scripts/nonaka.py runs/nc-scan",
           "exit": 0,
-          "artifact": "runs/park-grid.log"
-        },
-        {
-          "cmd": "bash scripts/study.sh",
-          "exit": 0,
-          "artifact": "cases/engineering/nonaka/results/sphere.csv"
-        },
-        {
-          "cmd": "python3 scripts/report.py runs/final cases/engineering/nonaka/results",
-          "exit": 0,
-          "artifact": "cases/engineering/nonaka/results/sphere.png"
-        },
-        {
-          "cmd": "bash scripts/directional.sh",
-          "exit": 0,
-          "artifact": "runs/directional.log"
-        },
-        {
-          "cmd": "python3 scripts/contours.py",
-          "exit": 0,
-          "artifact": "cases/engineering/nonaka/results/directional.csv"
-        },
-        {
-          "cmd": "ctest --test-dir build-release --output-on-failure",
-          "exit": 0,
-          "artifact": "runs/refine/ctest2.log"
-        },
-        {
-          "cmd": "python3 scripts/nonaka.py",
-          "exit": 0,
-          "artifact": "cases/engineering/nonaka/results/refine.csv"
-        },
-        {
-          "cmd": "python3 scripts/dense_report.py runs/dense",
-          "exit": 0,
-          "artifact": "cases/engineering/nonaka/results/dense.csv"
+          "artifact": "cases/engineering/nonaka/results/summary.csv"
         }
       ],
-      "next": "Prioritize Nonaka wall heat and shock location grid convergence.",
+      "next": "Check all steady residuals and effective CFL before grid and Eilmer comparisons.",
       "reports": [
         "cases/engineering/nonaka/README.md",
         "cases/checks/steady/README.md"
