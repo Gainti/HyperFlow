@@ -45,7 +45,7 @@ section div{{padding:14px;background:white;border-left:4px solid #087583;flex:1;
         ('fields','网格与流场','X = 0 m 截面，船头朝右，来流从右下方吹向左上方。灰色为船体。'),
         ('windward','迎风面局部放大','船身中段 Y = 22 至 23 m。注意近壁梯度和网格分辨率。'),
         ('species','组分和速度投影','五组分质量分数分别着色。截面流线仅用于观察投影速度。'),
-        ('wall','壁面投影',f'左为 +Z 侧，右为 −Z 侧。取第 {step-1} 步状态的相邻单元压力和壁面热流。'),
+        ('wall','壁面投影',f'左为 +Z 侧，右为 −Z 侧。取第 {step-1} 步状态的相邻单元压力和壁面热流。热流图采用幂次 0.35 色标。'),
         ('history','迭代历史','L1 残差按本段各方程峰值归一化。横轴为迭代步。')]:
         page+=f'<h2 id="{stem}">{title}</h2><p>{desc}</p><a href="{stem}.png"><img src="{stem}.png" alt="{title}"></a>'
     page+=f"""<table><tr><th>方程</th><th>段初 L1</th><th>段末 L1</th><th>段末 / 峰值</th></tr>{rows}</table>

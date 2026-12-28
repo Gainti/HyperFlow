@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星舰再入 · 第 200 步</title>
+<style>
+body{margin:auto;padding:3vw;max-width:1100px;background:#f6f8fa;color:#142f42;font:16px/1.7 system-ui,sans-serif}
+b,a{color:#075d73}h2{margin-top:2em}img,table{width:100%;background:white}
+th,td{text-align:right;padding:.5em;border-bottom:1px solid #d8e3ec;font-variant-numeric:tabular-nums}
+th:first-child{text-align:left}section{display:flex;flex-wrap:wrap;gap:12px}
+section div{padding:14px;background:white;border-left:4px solid #087583;flex:1;min-width:150px}strong{display:block;font-size:22px}
+</style>
+<b>HyperFlow　/　Air-5 双温　/　一阶启动</b>
+<h1>星舰再入　70 km · 60°</h1>
+<p>第 200 步　·　547,036 单元　·　7,000 m/s　·　非催化等温壁 1,000 K</p>
+<p>第 201 步切换二阶。当前仅用于检查启动和续算条件。 局部峰值和气动力不能直接用作飞行预测。五组分模型不含电离。</p>
+<section><div>平动温度峰值<strong>15,523 K</strong></div>
+<div>振动温度峰值<strong>8,277 K</strong></div>
+<div>最后一步 CFL<strong>0.6252</strong></div>
+<div>整步重试合计<strong>0</strong></div></section>
+<p><a href="#fields">流场</a>　<a href="#wall">壁面</a>　<a href="#history">残差</a>　<a href="summary.json">原始汇总</a></p><h2 id="fields">网格与流场</h2><p>X = 0 m 截面，船头朝右，来流从右下方吹向左上方。灰色为船体。</p><a href="fields.png"><img src="fields.png" alt="网格与流场"></a><h2 id="windward">迎风面局部放大</h2><p>船身中段 Y = 22 至 23 m。注意近壁梯度和网格分辨率。</p><a href="windward.png"><img src="windward.png" alt="迎风面局部放大"></a><h2 id="species">组分和速度投影</h2><p>五组分质量分数分别着色。截面流线仅用于观察投影速度。</p><a href="species.png"><img src="species.png" alt="组分和速度投影"></a><h2 id="wall">壁面投影</h2><p>左为 +Z 侧，右为 −Z 侧。取第 199 步状态的相邻单元压力和壁面热流。热流图采用幂次 0.35 色标。</p><a href="wall.png"><img src="wall.png" alt="壁面投影"></a><h2 id="history">迭代历史</h2><p>L1 残差按本段各方程峰值归一化。横轴为迭代步。</p><a href="history.png"><img src="history.png" alt="迭代历史"></a><table><tr><th>方程</th><th>段初 L1</th><th>段末 L1</th><th>段末 / 峰值</th></tr><tr><th>总质量</th><td>5.6235e+02</td><td>5.9806e+02</td><td>1</td></tr><tr><th>X 动量</th><td>1.0074e+06</td><td>6.0974e+05</td><td>0.6053</td></tr><tr><th>Y 动量</th><td>1.8760e+06</td><td>2.0242e+06</td><td>1</td></tr><tr><th>Z 动量</th><td>3.0101e+06</td><td>2.5896e+06</td><td>0.8603</td></tr><tr><th>总能量</th><td>1.3733e+10</td><td>1.4450e+10</td><td>1</td></tr><tr><th>N</th><td>4.4541e-213</td><td>4.7862e+01</td><td>0.9991</td></tr><tr><th>O</th><td>2.7800e-107</td><td>7.1190e+01</td><td>0.9788</td></tr><tr><th>NO</th><td>0.0000e+00</td><td>2.0516e+01</td><td>0.9825</td></tr><tr><th>N₂</th><td>4.3132e+02</td><td>4.1313e+02</td><td>0.9568</td></tr><tr><th>O₂</th><td>1.3103e+02</td><td>1.0779e+02</td><td>0.8218</td></tr><tr><th>振动电子能</th><td>2.4134e+03</td><td>3.6152e+08</td><td>0.3815</td></tr></table>
+<p>全段最低密度 1.04e-06 kg/m³，最低压力 0.8082 Pa。
+末步局部块回退 61596 个单元。
+全场最大质量分数和偏差 3.33e-16。</p>
+<p>末次壁面通量积分得到阻力 1172.956 kN、升力 573.704 kN，
+总热流 90.615 MW，热流绝对峰值 4.459 MW/m²。
+参考面积为 π × 4.5² m²。尚无网格收敛或实验符合性证明。</p>
+<p><a href="history.csv">流动残差 CSV</a>　<a href="monitor.csv">热化学与监控 CSV</a></p></html>

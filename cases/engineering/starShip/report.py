@@ -141,6 +141,8 @@ def report(d,ranks):
             sel=np.flatnonzero(sign*f[wi,8]>0)
             patches=[nodes[ring[off[i]:off[i+1]],:2][:,::-1] for i in wi[sel]]
             art=PolyCollection(patches,array=wall[name][sel],cmap='inferno',edgecolors='none')
+            if row==1:
+                art.set_norm(PowerNorm(.35))
             art.set_clim(wall[name].min(),wall[name].max())
             ax.add_collection(art)
             ax.set(xlim=(-1,53),ylim=(-10,10),aspect='equal',xlabel='Y [m]',ylabel='X [m]',

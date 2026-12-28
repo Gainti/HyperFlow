@@ -123,3 +123,11 @@ python3 cases/engineering/full-sphere/post.py runs/full-sphere/mesh 退出 0，�
 本地 source scripts/env.sh 后 PYTHONPATH 前置 /tmp/npy 和 /tmp/hf-bdf-testlib，OMP_NUM_THREADS=1。用 python3 python/hf.py mesh 和 distributed.split 生成 16 分区，在 pilot、start、main 内执行 mpirun -np 16 ../../../build-release/flow_mpi input.h5。沙箱内 HYDU_sock_listen 被拒，改在外部执行。pilot 10 步、约 57 s，8 次整步重试，接近平动反演上界。cmake --build build-release -j2 --target flow_mpi flow 退出 0，见 build2.log。start 使用扩大平动反演区间及一阶启动开关，10 步约 50 s，无整步重试，两次均退出 0。输入分别见 pilot.yaml 和 start.yaml。main 从均匀来流启动，按用户要求准备第 200 步结束并移交服务器。现场见 main/timing.log、main/mpi.log、main/rank*/history.csv。
 
 python3 -m pytest -q tests/test_cff_poly.py tests/test_steady.py tests/test_flow.py 31 项通过，python3 tests/mpi_air5.py runs/star70-01/mpi-regression 退出 0，见 tests.log 和 regression.log。CVODE 缺失，下载 Ubuntu libsundials-cvode6 到 deps 并临时使用其动态库。ctest --test-dir build-release --output-on-failure 首轮因缺星舰报告失败，补齐后 5/5 通过，含 pytest 110 项，见 ctest.log、ctest2.log。工作区存在其他未提交改动，未以干净 Git 提交复现。M4 与 M5 验收状态不变。
+
+## 2026-12-28 M4 / M5 星舰第 200 步移交
+
+按用户要求在第 200 步日志刷出时通知 rank0 正常停止，16 进程在写完当前检查点后退出 0，未执行第 201 步。求解器对应 f6b9c93 和既有工作区差异。见 runs/star70-01/main 的 mpi.log、timing.log、latest.h5、report.log、snapshots.log，归并和绘图退出 0。进程计时约 1030 s，日期戳约 954 s，不作为扩展性数据。报告补充热流幂色标并重绘，详见[星舰报告](cases/engineering/starShip/README.md)。
+
+从工作区打包本次所需源码，独立配置 Release，AIR_PROBE、DISTRIBUTED 打开，REACTOR 关闭，构建 flow、flow_mpi、partition 退出 0，见 runs/star70-01/bundle-build.log。包内 python3 cases/engineering/starShip/server.py ../redistribute --source checkpoint-200 --ranks 32 --stop 400 --prepare-only 成功。runs/star70-01/verify_handoff.py 验证 16 份结果和 32 份续算输入，退出 0，见 handoff.log。检查点有限且组分非负，末步局部修正回退 61596 单元，质量及总能量残差在本段峰值。未收敛，服务器二阶切换待验证。恢复命令见[部署说明](cases/engineering/starShip/SERVER.md)。本机任务已结束。
+
+服务器移交包 runs/star70-01/HyperFlow-StarShip-70km-60deg-step200.tar.gz 已解压复核，57 项 SHA-256 均通过，见 archive-check.log。重绘后 python3 -m pytest -q tests/test_case_archive.py 通过 3 项。
