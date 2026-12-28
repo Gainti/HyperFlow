@@ -103,3 +103,9 @@ cmake --build build-nc --target flow 及 flow_mpi 分别增量编译，见 /tmp/
 ### 2026-12-27 M4 阶段切换回归和局部控制失败
 
 build-nc 增量构建见 /tmp/nc-build7 和 /tmp/nc-mpi7。相同 CTest 和 pytest 命令在 runs/nc-ctest4.log、runs/nc-pytest4.log 记录 4/4、108 通过和 1 项 REACTOR 跳过。python3 tests/mpi_nonaka.py runs/nc-phase-mpi 和 python3 tests/mpi_steady.py runs/nc-phase-main 退出 0，日志同名。runs/nc-cold/f.25 和 f.8 退出 1，局部 Tv 降至反演下界 100 K，源项扰动不能恢复状态。保留诊断，未放宽温度边界。runs/nc-upper 已达 CFL 10000，仍须检查全部残差。阶段命令和检查点见前节。初次暂存被沙箱的只读 Git 索引阻止，切换至获准的索引操作。仅纳入涉及本次修改的文件，根目录构建仍依赖先前迁移工作区。
+
+## 2026-12-28 M4 / M5 Nonaka 来流整球
+
+99c1737 加未提交根目录迁移及稳态改动，未修改求解器。runs/full-sphere/ 保存 source.tar.gz、source.sha256 和 build.log。source scripts/env.sh，PYTHONPATH 追加 /tmp/npy（初次缺 h5py），FLOW 指向 build-release/flow。cmake --build build-release -j4 --target flow_mpi flow partition 退出 0。先运行 python3 cases/engineering/full-sphere/generate.py，再用 hf.prepare 和 distributed.split 准备 8 分区。沙箱内 MPICH 监听失败退出 255，沙箱外在 runs/full-sphere/mesh 执行 /usr/bin/time -o timing.txt -f '%e real %U user %S sys' mpirun -np 8 ../../../build-release/flow_mpi input.h5 >solver.log 2>&1 退出 0。迭代计时最大 206.995 s，外层 196.00 s 异常偏短，需复测。
+
+python3 cases/engineering/full-sphere/post.py runs/full-sphere/mesh 退出 0，见该目录 post.log、field.pvtu、latest.h5 和[报告](cases/engineering/full-sphere/README.md)。每 200 步检查点，4000 步达到上限，NO 残差 2.37e-4。后续可仅增加 steps 后用 python3 python/hf.py resume 新配置 --source runs/full-sphere/mesh -o 新目录 --ranks 8 续算，收敛窗口重置。需检查网格与出口位置。M4、M5 状态不变。重复生成输入校验一致，脚本语法检查通过。环境无 pytest，runpy 直接执行 tests/test_case_archive.py 三项均通过。未跑完整回归。

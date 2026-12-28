@@ -2,7 +2,7 @@
 
 HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有限体积求解器，目前用于研究与回归测试。Nonaka 双温球头正在重新验证。
 
-[算例库](cases/README.md) · [Sod 激波管](cases/verification/sod/README.md) · [Nonaka 球头](cases/engineering/nonaka/README.md) · [项目进度](PROGRESS.md)
+[算例库](cases/README.md) · [Sod 激波管](cases/verification/sod/README.md) · [Nonaka 球头](cases/engineering/nonaka/README.md) · [8 进程整球绕流](cases/engineering/full-sphere/README.md) · [项目进度](PROGRESS.md)
 
 | 目录 | 内容 |
 | --- | --- |
