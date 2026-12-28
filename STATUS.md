@@ -140,3 +140,7 @@ python3 -m pytest -q tests/test_cff_poly.py tests/test_steady.py tests/test_flow
 - cmake --build build-nc -j2 和 ctest --test-dir build-nc --output-on-failure 均退出 0，4/4 通过，pytest 109 通过，REACTOR 未启用跳过 1。日志 /tmp/hf-vis-nc-build.log、/tmp/hf-vis-ctest.log 和 build-nc/Testing/Temporary/LastTest.log。
 - 首次 MPI 受沙箱套接字限制，启动器退出 255，测试脚本退出 1。沙箱外 FLOW=$PWD/build-nc/flow python3 tests/mpi_visualization.py runs/vis-global-final 退出 0。Air-5 双温轴对称 24×8，1 和 2 进程，第 2、4、6 步每帧 26 个体场和 14 个壁面数组逐值相同，见 runs/vis-global-final/2/report/README.md。
 - 复制 runs/star70-01/main 的全域 input.h5、latest.h5、wall.csv、history.csv、monitor.csv 至新目录。python3 python/hf.py post -o runs/vis-star200 及 VTK 读回退出 0，日志 /tmp/hf-vis-star.log，索引 runs/vis-star200/report/README.md。第 200 步 547036 个单元编号和速度、5169 个壁面热流逐值一致。原 16 进程旧检查点缺输运系数。未重跑星舰或重新判定收敛，下一步测量更大网格汇合内存和临时磁盘开销。
+
+## 2026-12-28 M4/M5 · refactor: organize build and applications
+
+P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。

@@ -61,3 +61,5 @@
 2. **完成本地和服务器验收。** 数据审计、基础回归补缺与并行恢复可提前并行推进。冻结判据后从干净版本独立复算，交付输入、版本、网格图、云图、残差曲线、误差表及性能报告，分别列出物理和性能结论。
 
 逐次命令、失败原因、修正过程及恢复位置见 [STATUS.md](STATUS.md)。阶段或验收结论变化时更新本页。
+
+- 2026-12-28 · P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。
