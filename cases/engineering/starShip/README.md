@@ -23,7 +23,7 @@ HyperFlow 三维层流 Air-5 双温，Park93-GDTk、Mutation++ 输运，HLLE 和
 
 ## 第 200 步移交结果
 
-[浏览图文报告](results/index.html) · [截面](results/fields.png) · [迎风局部](results/windward.png) · [组分](results/species.png) · [壁面](results/wall.png) · [残差与热流](results/history.png) · [汇总数据](results/summary.json)
+[Markdown 报告](StarShip-70km-60deg-step200.md) · [浏览图文报告](results/index.html) · [截面](results/fields.png) · [迎风局部](results/windward.png) · [组分](results/species.png) · [壁面](results/wall.png) · [残差与热流](results/history.png) · [汇总数据](results/summary.json)
 
 2026-12-28 在本机按用户要求保存至第 200 步并停止。计算对应 f6b9c93 的求解器和已有根目录迁移工作区，使用 16 个 MPI 进程，各 1 线程。启动至停止的日期戳约 15 分 54 秒，进程内部计时约 1030 s，两种计时有差异。重现一阶启动可按 SERVER.md 配置环境，执行以下命令。
 
