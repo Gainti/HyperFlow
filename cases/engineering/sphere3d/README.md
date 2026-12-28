@@ -48,7 +48,7 @@
 基于 44ccba2 及工作区已有的根目录迁移和稳态求解器改动。源码快照及校验值在本机 runs/nonaka-sphere3d/source.tar.gz 和 source.sha256，单独检出该提交不能复现。按[构建说明](../../../README.md)启用 AIR_PROBE、DISTRIBUTED，准备 Mutation++ 和 GDTK 速率数据。从仓库根目录运行，指定全新目录。
 
 ```bash
-source scripts/env.sh
+source scripts/setup/env.sh
 export PYTHONPATH="$PYTHONPATH:/tmp/npy"
 export FLOW="$PWD/build-release/flow"
 cmake --build build-release -j4 --target flow_mpi flow partition

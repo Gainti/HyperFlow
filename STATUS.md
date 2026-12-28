@@ -160,3 +160,17 @@ P4 分离空间残差、边界、推进、CFL 与物理时间层。cmake --build
 ## 2026-12-28 M4/M5 · refactor: organize Python package and test suites
 
 P5 提取 hyperflow 包，保留旧入口，分层测试。build-full CTest 5/5，MPI 启动在沙箱受限后外部复跑通过，见 runs/p5.log、runs/mpi2.log。
+
+## 2026-12-28 M4/M5 · 目录重构的验证环境与复现路径
+
+以下路径相对独立工作区 runs/wt-layout。原主工作区的 AGENTS、历史文档删除、Nonaka YAML 和结果保留。原有比较脚本和 checks 索引补入 8b7227a，合并后迁移。未修改 M4、M5 判据或物理验收状态。
+
+- 使用 source scripts/env.sh，PYTHONPATH 前置 /tmp/npy:/tmp/hf-bdf-testlib，OMP_NUM_THREADS=1。旧 /tmp/hfsun 缺失。沙箱 apt-get download 因 socket 受限失败，外部下载 Ubuntu SUNDIALS 6.4.1 的 dev、cvode6、nvecserial6、sunlinsol3、sunmatrix4 包，dpkg-deb -x 解到 runs/sun，见 runs/sun/fetch.log。CMAKE_PREFIX_PATH 前置 $PWD/runs/sun/usr，LD_LIBRARY_PATH 前置其 lib/x86_64-linux-gnu。
+- e893bdf 使用 cmake -S . -B build-base -DCMAKE_BUILD_TYPE=Release -DAIR_PROBE=ON -DDISTRIBUTED=ON，构建成功，首次 CTest 因文档链接失败，修正后用 FLOW=$PWD/build-base/flow python3 -m pytest -q tests --basetemp=runs/old，退出 0，109 通过，未启用反应器跳过 1。build-full 另加 -DREACTOR=ON。fc01578 替换 FLOW 和 basetemp 为 build-full 与 runs/new 复跑，110 通过。python3 runs/compare.py 见 runs/compare.log。
+- bash scripts/mpi.sh runs/mpi-check 在沙箱内 HYDU_sock_listen 失败，退出 1。外部重新设置 FLOW=$PWD/build-full/flow，换新目录 mpi-check2 后复跑，再执行 python3 tests/mpi/ 下的 mpi_air5.py、mpi_nonaka.py、mpi_visualization.py，输出依次为 runs/mpi-air、runs/mpi-nonaka、runs/mpi-viz，退出 0，见 runs/mpi2.log。迁移后 bash scripts/hpc/mpi.sh runs/mpi-final 与 python3 tests/mpi/mpi_steady.py runs/mpi-steady 退出 0，见 runs/mpi-final.log。
+- bash scripts/verify.sh sanitize 首次因 LSan ptrace 失败，CTest 退出 8，见 runs/sanitize.log。外部同命令退出 0，见 runs/sanitize2.log。未关闭泄漏检查。python3 runs/headers.py 使用完整 MPI 编译标志逐头文件执行 c++ -fsyntax-only，23 个头文件通过，见 runs/headers.log。
+- bash scripts/package.sh 后在 runs/unpacked 解包，sha256sum -c source.sha256 核对 180 项，bash scripts/verify.sh release 退出 0，见 runs/hash.log、runs/pack.log。
+
+## 2026-12-28 M4/M5 · refactor: organize case workflows, packaging and architecture guides
+
+P6 按用途迁移脚本并保留兼容入口，新增架构文档、导入与路径回归。完整构建 5/5，基础 Release 和 Sanitize 各 3/3，见 runs/final.log、runs/sanitize-final.log。

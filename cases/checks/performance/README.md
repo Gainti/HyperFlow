@@ -1,6 +1,6 @@
 # 本机计时
 
-Intel Core i7-10700K，Linux x86_64，GCC 13.3，C++20，Release -O3 -DNDEBUG，未开启 fast-math，双精度。单进程单 OpenMP 线程，未绑核，运行时有其他小算例。命令为 python3 scripts/bench.py runs/perf-final。[原始 CSV](results/times.csv) 每组重新启动进程 3 次，包含首次，无缓存清理。计时含推进、监测与末步写盘，process_s 还含启动和读入，不含 Python 网格与 VTK 转换。
+Intel Core i7-10700K，Linux x86_64，GCC 13.3，C++20，Release -O3 -DNDEBUG，未开启 fast-math，双精度。单进程单 OpenMP 线程，未绑核，运行时有其他小算例。命令为 python3 scripts/benchmark/bench.py runs/perf-final。[原始 CSV](results/times.csv) 每组重新启动进程 3 次，包含首次，无缓存清理。计时含推进、监测与末步写盘，process_s 还含启动和读入，不含 Python 网格与 VTK 转换。
 
 |负载|单元数|100 步中位秒|秒范围|中位单元步/s|
 |---|---:|---:|---:|---:|

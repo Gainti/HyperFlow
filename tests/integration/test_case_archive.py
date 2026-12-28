@@ -20,7 +20,7 @@ def test_inputs():
 
 
 def test_document_links():
-    for doc in [root/'README.md', root/'PROGRESS.md', *cases.rglob('*.md')]:
+    for doc in [root/'README.md', root/'PROGRESS.md', *(root/'docs').rglob('*.md'), *cases.rglob('*.md')]:
         for url in re.findall(r'\]\(([^)]+)\)', doc.read_text()):
             if not url.startswith(('http:', 'https:', '#')):
                 assert (doc.parent/url.split('#')[0]).exists(), (doc, url)

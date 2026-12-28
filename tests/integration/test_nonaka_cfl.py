@@ -11,7 +11,7 @@ import yaml
 import hyperflow.runtime.runner as hf
 from hyperflow.mesh.sphere import sphere
 
-sys.path.insert(0,str(hf.root/'scripts'))
+sys.path.insert(0,str(hf.root/'cases/engineering/nonaka/scripts'))
 from nonaka import reference
 
 

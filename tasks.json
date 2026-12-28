@@ -85,7 +85,7 @@
           "artifact": "runs/nonaka-implicit/targeted.log"
         },
         {
-          "cmd": "python3 scripts/nonaka.py runs/nc-scan",
+          "cmd": "python3 cases/engineering/nonaka/scripts/nonaka.py runs/nc-scan",
           "exit": 0,
           "artifact": "cases/engineering/nonaka/results/summary.csv"
         }
@@ -104,12 +104,12 @@
       "status": "partial",
       "checks": [
         {
-          "cmd": "bash scripts/mpi.sh runs/mpi-final",
+          "cmd": "bash scripts/hpc/mpi.sh runs/mpi-final",
           "exit": 0,
           "artifact": "cases/checks/mpi/results/mpi-final.log"
         },
         {
-          "cmd": "python3 scripts/bench.py runs/perf-final",
+          "cmd": "python3 scripts/benchmark/bench.py runs/perf-final",
           "exit": 0,
           "artifact": "cases/checks/performance/results/times.csv"
         }

@@ -13,7 +13,7 @@
 在仓库根目录执行，要求本机 MPICH、METIS、Mutation++ 及 GDTk 参数已配置。使用空输出路径。
 
 ```bash
-source scripts/env.sh
+source scripts/setup/env.sh
 cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DDISTRIBUTED=ON -DAIR_PROBE=ON
 cmake --build build-release -j2 --target flow_mpi flow partition
 export FLOW=$PWD/build-release/flow

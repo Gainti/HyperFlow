@@ -1,5 +1,9 @@
 from test_flow import case,state
-from hyperflow.runtime.runner import *
+import subprocess
+import numpy as np
+import h5py
+from hyperflow.config.prepare import prepare
+from hyperflow.runtime.runner import binary, run
 import pytest
 import time
 import signal

@@ -22,8 +22,8 @@ steady_window: 200
 在仓库根目录下加载环境并设置 FLOW 指向含 AIR_PROBE 的 Release 可执行文件，运行以下命令。
 
 ```bash
-source scripts/env.sh
-FLOW=$PWD/build-release/flow python3 scripts/steady_compare.py runs/steady-new
+source scripts/setup/env.sh
+FLOW=$PWD/build-release/flow python3 cases/checks/steady/scripts/steady_compare.py runs/steady-new
 ```
 
 测例为一阶 6×8 轴对称球头，Air-5 双温，Park93-GDTk，Mutation++ 输运。单线程，取三次求解器内部计时中值，不含网格生成、后处理和预搜索。对固定 CFL，先离线定位首次满足上述 200 步调试判据的步数，再从初始状态重算该步数。渐增算例在线自动停止。原始汇总见 [steady.csv](results/steady.csv)。

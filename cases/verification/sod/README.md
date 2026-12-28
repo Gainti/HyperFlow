@@ -17,5 +17,5 @@ cmake -S . -B build-sod -DCMAKE_BUILD_TYPE=Release
 cmake --build build-sod --target flow -j2
 export FLOW="$PWD/build-sod/flow" OMP_NUM_THREADS=1
 python3 python/hf.py solve cases/verification/sod/case.yaml -o runs/sod-view
-python3 scripts/case_profiles.py sod runs/sod-view
+python3 cases/verification/sod/scripts/case_profiles.py sod runs/sod-view
 ```

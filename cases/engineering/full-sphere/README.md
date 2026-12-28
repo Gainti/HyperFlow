@@ -40,7 +40,7 @@
 基于 99c1737 加本地根目录迁移及稳态求解器改动，单独检出该哈希无法复现。实际源码快照和校验值保存在本机 runs/full-sphere/source.tar.gz 和 source.sha256。依赖按[构建说明](../../../README.md)准备，本机 h5py 位于 /tmp/npy。以下命令从仓库根目录运行，使用新目录。
 
 ```bash
-source scripts/env.sh
+source scripts/setup/env.sh
 export PYTHONPATH="$PYTHONPATH:/tmp/npy" OMP_NUM_THREADS=1
 export FLOW="$PWD/build-release/flow"
 cmake --build build-release -j4 --target flow_mpi flow partition
