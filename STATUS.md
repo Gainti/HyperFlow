@@ -109,3 +109,9 @@ build-nc 增量构建见 /tmp/nc-build7 和 /tmp/nc-mpi7。相同 CTest 和 pyte
 99c1737 加未提交根目录迁移及稳态改动，未修改求解器。runs/full-sphere/ 保存 source.tar.gz、source.sha256 和 build.log。source scripts/env.sh，PYTHONPATH 追加 /tmp/npy（初次缺 h5py），FLOW 指向 build-release/flow。cmake --build build-release -j4 --target flow_mpi flow partition 退出 0。先运行 python3 cases/engineering/full-sphere/generate.py，再用 hf.prepare 和 distributed.split 准备 8 分区。沙箱内 MPICH 监听失败退出 255，沙箱外在 runs/full-sphere/mesh 执行 /usr/bin/time -o timing.txt -f '%e real %U user %S sys' mpirun -np 8 ../../../build-release/flow_mpi input.h5 >solver.log 2>&1 退出 0。迭代计时最大 206.995 s，外层 196.00 s 异常偏短，需复测。
 
 python3 cases/engineering/full-sphere/post.py runs/full-sphere/mesh 退出 0，见该目录 post.log、field.pvtu、latest.h5 和[报告](cases/engineering/full-sphere/README.md)。每 200 步检查点，4000 步达到上限，NO 残差 2.37e-4。后续可仅增加 steps 后用 python3 python/hf.py resume 新配置 --source runs/full-sphere/mesh -o 新目录 --ranks 8 续算，收敛窗口重置。需检查网格与出口位置。M4、M5 状态不变。重复生成输入校验一致，脚本语法检查通过。环境无 pytest，runpy 直接执行 tests/test_case_archive.py 三项均通过。未跑完整回归。
+
+## 2026-12-28 M4 / M5 更正为全周三维整球
+
+上一轮为轴对称。本次用 44ccba2 加原有迁移及稳态工作区改动，校验 Release 二进制和源码与上一轮一致，未改求解器。source scripts/env.sh，PYTHONPATH 追加 /tmp/npy，FLOW 指向 build-release/flow，OMP_NUM_THREADS 和 OPENBLAS_NUM_THREADS 均为 1。d=cases/engineering/sphere3d，r=runs/nonaka-sphere3d/main，依次执行 python3 $d/generate.py、python3 $d/prepare.py $r、python3 $d/solve.py $r、python3 $d/post.py $r，均退出 0。源码快照和校验值见 runs/nonaka-sphere3d/source.tar.gz 和 source.sha256。
+
+8 个 MPI 进程总耗时 431.397 s，1600 步达到上限。见运行目录 solver.log、timing.txt、post.log 和[算例报告](cases/engineering/sphere3d/README.md)。首次 VTK 默认追加格式的球面和分区文件回读 XML 失败，改为本算例内联二进制输出。回读 field.vtu 和 field.pvtu 各 24576 单元，按单元号核对 U、T、Tv、压力完全一致，body.vtp 的 768 个热流值与 CSV 一致。重复生成输入哈希一致。每 200 步检查点，增加 steps 后可用 python3 python/hf.py resume 新配置 --source runs/nonaka-sphere3d/main -o 新目录 --ranks 8 续算，窗口重置。质量不平衡和方程残差超限，需继续迭代和检查网格敏感性。M4/M5 状态不变。

@@ -44,7 +44,8 @@
 | --- | --- | --- |
 | [基础回归](cases/checks/regression/README.md) | [Sod 复算](cases/verification/sod/README.md)、Couette、光滑熵波等已有对照，熵波内域两次加密测得约 2.03、2.01 阶 | 补三种几何的黏性精度试验，独立检查强激波稳定性 |
 | [Nonaka](cases/engineering/nonaka/README.md) | 已提取 Eilmer 图 8、9 的激波、双温及五组分参考曲线，启动全新 CFL 扫描 | 先验证全方程稳态，再核对网格与实验误差 |
-| [整球绕流](cases/engineering/full-sphere/README.md) | 8 进程完成 4000 步和后处理，收支与目标量漂移通过 | NO 残差 2.37e-4，继续迭代并检查网格和出口敏感性，复核计时 |
+| [三维整球](cases/engineering/sphere3d/README.md) | 24576 个三维体单元，8 进程 1600 步，VTK 回读一致 | 质量收支和方程残差未达标，需续算、加密周向并扩大出口距离 |
+| [轴对称整球](cases/engineering/full-sphere/README.md) | 8 进程完成 4000 步和后处理，收支与目标量漂移通过 | NO 残差 2.37e-4，继续迭代并检查网格和出口敏感性，复核计时 |
 
 ## 四、后续工作顺序
 
