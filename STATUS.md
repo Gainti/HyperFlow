@@ -115,3 +115,11 @@ python3 cases/engineering/full-sphere/post.py runs/full-sphere/mesh 退出 0，�
 上一轮为轴对称。本次用 44ccba2 加原有迁移及稳态工作区改动，校验 Release 二进制和源码与上一轮一致，未改求解器。source scripts/env.sh，PYTHONPATH 追加 /tmp/npy，FLOW 指向 build-release/flow，OMP_NUM_THREADS 和 OPENBLAS_NUM_THREADS 均为 1。d=cases/engineering/sphere3d，r=runs/nonaka-sphere3d/main，依次执行 python3 $d/generate.py、python3 $d/prepare.py $r、python3 $d/solve.py $r、python3 $d/post.py $r，均退出 0。源码快照和校验值见 runs/nonaka-sphere3d/source.tar.gz 和 source.sha256。
 
 8 个 MPI 进程总耗时 431.397 s，1600 步达到上限。见运行目录 solver.log、timing.txt、post.log 和[算例报告](cases/engineering/sphere3d/README.md)。首次 VTK 默认追加格式的球面和分区文件回读 XML 失败，改为本算例内联二进制输出。回读 field.vtu 和 field.pvtu 各 24576 单元，按单元号核对 U、T、Tv、压力完全一致，body.vtp 的 768 个热流值与 CSV 一致。重复生成输入哈希一致。每 200 步检查点，增加 steps 后可用 python3 python/hf.py resume 新配置 --source runs/nonaka-sphere3d/main -o 新目录 --ranks 8 续算，窗口重置。质量不平衡和方程残差超限，需继续迭代和检查网格敏感性。M4/M5 状态不变。
+
+## 2026-12-28 M1 / M4 / M5 星舰 70 km 三维 Air-5
+
+基于 42f3df9 加原有根目录迁移等工作区改动。输出均在 runs/star70-01 下，见 workspace.txt、source.sha256。原始 External90.msh.h5 的远场面 11166/11166、船体面 3633/5169 未通过原有共面判据。增加可选 CFF 多面体路径。第一次转换遇到面 2011660 的凹角，见 mesh.log，改用带符号投影积分。全网格中仅一个三角形投影为负，其带符号面积与对应面矢量模之比 −0.000943。补查边拓扑后重跑 python3 python/hf.py check cases/engineering/starShip/70km-aoa60-air5/case.yaml -o runs/star70-01/checked 退出 0，见 checked.log。核对 checked、main、server-stage 的几何数组和输入摘要相同。
+
+本地 source scripts/env.sh 后 PYTHONPATH 前置 /tmp/npy 和 /tmp/hf-bdf-testlib，OMP_NUM_THREADS=1。用 python3 python/hf.py mesh 和 distributed.split 生成 16 分区，在 pilot、start、main 内执行 mpirun -np 16 ../../../build-release/flow_mpi input.h5。沙箱内 HYDU_sock_listen 被拒，改在外部执行。pilot 10 步、约 57 s，8 次整步重试，接近平动反演上界。cmake --build build-release -j2 --target flow_mpi flow 退出 0，见 build2.log。start 使用扩大平动反演区间及一阶启动开关，10 步约 50 s，无整步重试，两次均退出 0。输入分别见 pilot.yaml 和 start.yaml。main 从均匀来流启动，按用户要求准备第 200 步结束并移交服务器。现场见 main/timing.log、main/mpi.log、main/rank*/history.csv。
+
+python3 -m pytest -q tests/test_cff_poly.py tests/test_steady.py tests/test_flow.py 31 项通过，python3 tests/mpi_air5.py runs/star70-01/mpi-regression 退出 0，见 tests.log 和 regression.log。CVODE 缺失，下载 Ubuntu libsundials-cvode6 到 deps 并临时使用其动态库。ctest --test-dir build-release --output-on-failure 首轮因缺星舰报告失败，补齐后 5/5 通过，含 pytest 110 项，见 ctest.log、ctest2.log。工作区存在其他未提交改动，未以干净 Git 提交复现。M4 与 M5 验收状态不变。

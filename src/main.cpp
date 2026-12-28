@@ -220,6 +220,20 @@ int main(int argc, char **argv) try {
       check(cflCap > 0 && cflCap <= P(1), "CFL checkpoint");
     }
   }
+  auto writeWall = [&]() {
+    ofstream wall("wall.csv");
+    wall.precision(17);
+    wall << "face,area,q_total_W_m2,normal_momentum_Pa,q_tr,q_v,q_diff,p_cell_Pa,"
+            "x,y,z,traction_x_Pa,traction_y_Pa,traction_z_Pa\n";
+    for (size_t k = 0; k < faces.size(); k++) {
+      auto &f = faces[k];
+      if (f.bc == 4 || f.bc == 5)
+        wall << k << "," << f.a << "," << f.heat << ","
+             << f.f.segment<3>(1).dot(f.n) << "," << f.qtr << "," << f.qv << ","
+             << f.qdiff << "," << W(f.i, 4) << "," << f.x[0] << "," << f.x[1]
+             << "," << f.x[2] << "," << f.f[1] << "," << f.f[2] << "," << f.f[3] << "\n";
+    }
+  };
   auto checkpoint = [&]() {
     Mat state(2, 1);
     state << step, time;
@@ -285,8 +299,12 @@ int main(int argc, char **argv) try {
 #endif
   check(bdf || !(implicit || localStep) || !P(4), "pseudo-time is not physical time");
   auto start = chrono::steady_clock::now();
+  // Use the absolute checkpoint step to avoid repeating startup on restart.
+  const int startup = h.nameExists("first_order_steps")
+      ? int(readData(h,"first_order_steps",1)(0)) : 0;
   int first = step;
   while (step < P(0) && minimum(halt ? 0. : 1.) && (!P(4) || time < P(4))) {
+    const bool secondOrder = P(6) && (!startup || step >= startup);
 #ifdef DISTRIBUTED
     auto local = [&](int k) {
       auto &f = faces[k];
@@ -345,7 +363,7 @@ int main(int argc, char **argv) try {
         W.row(i) = primitive(U.row(i));
         check(valid(W.row(i)), "state");
       }
-    bool gradientsNeeded = P(6) || P(8) || P(9);
+    bool gradientsNeeded = secondOrder || P(8) || P(9);
 #ifdef AIR_FLOW
     if (air && air->transport) {
       gradientsNeeded = true;
@@ -354,7 +372,7 @@ int main(int argc, char **argv) try {
     }
 #endif
 #ifdef AIR_FLOW
-    if (air && P(6))
+    if (air && secondOrder)
       air->reconstructAir(W, C, ls, adj, faces, owned);
 #endif
     if (gradientsNeeded) {
@@ -365,7 +383,7 @@ int main(int argc, char **argv) try {
       int width = 30;
 #ifdef AIR_FLOW
       using TransportGrad = Matrix<double, 7, 3>;
-      if (air && P(6)) width += 30;
+      if (air && secondOrder) width += 30;
       if (air && air->transport) width += 21;
 #endif
       halo.exchange(
@@ -376,7 +394,7 @@ int main(int argc, char **argv) try {
             a = raw[i];
             d = slope[i];
 #ifdef AIR_FLOW
-            if (air && P(6)) {
+            if (air && secondOrder) {
               Map<Grad>(b + 30) = air->speciesSlope[i];
               Map<Grad>(b + 45) = air->thermalSlope[i];
             }
@@ -389,7 +407,7 @@ int main(int argc, char **argv) try {
             raw[j] = Map<Grad>(b);
             slope[j] = Map<Grad>(b + 15);
 #ifdef AIR_FLOW
-            if (air && P(6)) {
+            if (air && secondOrder) {
               air->speciesSlope[j] = Map<Grad>(b + 30);
               air->thermalSlope[j] = Map<Grad>(b + 45);
             }
@@ -407,7 +425,7 @@ int main(int argc, char **argv) try {
         continue;
       auto value = [&](int i) -> Q {
         Q w = W.row(i);
-        if (P(6))
+        if (secondOrder)
           w += slope[i] * (f.x - C.block<1, 3>(i, 0).transpose());
         return w;
       };
@@ -736,30 +754,20 @@ int main(int argc, char **argv) try {
         << count_if(faces.begin(), faces.end(),
                     [](const Face &f) { return f.reduced; }) << "," << cfl << "," << traceFallback << "," << minCfl << "," << maxCfl
         << "\n";
+    if (startup && step % 5 == 0) { log.flush(); monitor.out.flush(); }
     if (P(5) > 0 && step % int(P(5)) == 0) {
       log.flush();
       monitor.out.flush();
-      if (step>=0) checkpoint();
+      if (step>=0) { checkpoint(); if (startup) writeWall(); }
     }
-    if (steady.window && steady.converged(monitor, norms, extra, budget) && step > P(12)) {
+    if (steady.window && (!startup || step > startup) && steady.converged(monitor, norms, extra, budget) && step > P(12)) {
       cout << "steady criteria met at step " << step << "\n";
       break;
     }
   }
   if (!P(5) || step % int(P(5)) || step == first)
     checkpoint();
-  ofstream wall("wall.csv");
-  wall.precision(17);
-  wall << "face,area,q_total_W_m2,normal_momentum_Pa,q_tr,q_v,q_diff,p_cell_Pa,"
-          "x,y,z\n";
-  for (size_t k = 0; k < faces.size(); k++) {
-    auto &f = faces[k];
-    if (f.bc == 4 || f.bc == 5)
-      wall << k << "," << f.a << "," << f.heat << ","
-           << f.f.segment<3>(1).dot(f.n) << "," << f.qtr << "," << f.qv << ","
-           << f.qdiff << "," << W(f.i, 4) << "," << f.x[0] << "," << f.x[1]
-           << "," << f.x[2] << "\n";
-  }
+  writeWall();
   cout << step - first << " steps "
        << chrono::duration<double>(chrono::steady_clock::now() - start).count()
        << " s\n";

@@ -211,7 +211,7 @@ struct AirFlow {
   Props ambient;
   Q farU;
   S fractions = S::Zero();
-  double ratio;
+  double ratio, inversionMax = 20000.;
   AirFlow(H5File &h, Mat &W, Mat &U, Q far, int nf)
       : state(W.rows()), next(W.rows()), terms(nf), residual(W.rows()),
         source(W.rows()) {
@@ -220,6 +220,14 @@ struct AirFlow {
     heavy = int(data(0));
     offset = heavy == 10;
     two = data(1);
+    if (offset && two) inversionMax = 50000.;
+    // Frozen post-shock translational energy can exceed the default
+    // bracket before vibrational relaxation. Never clip the energy or Tv.
+    if (h.nameExists("air5_inversion_max_K")) {
+      inversionMax = readData(h,"air5_inversion_max_K",1)(0);
+      check(!offset && two && inversionMax >= 20000. && inversionMax <= 50000.,
+            "Air-5 translational inversion range");
+    }
     reference = data(2);
     fluxJac = h.nameExists("sgs_flux_jacobian");
     check(!fluxJac || (heavy==5 && two && data(2)==2), "SGS flux model");
@@ -339,7 +347,7 @@ struct AirFlow {
       double v = two ? invert([&](double x) { return eval(3000, x, 1); },
                               s.rho[10] / u[0], 20000., warm ? s.Tv : 3000.)
                      : 1000;
-      double t = invert([&](double x) { return eval(x, v, 0); }, energy, offset && two ? 50000. : 20000., warm ? s.T : 3000.);
+      double t = invert([&](double x) { return eval(x, v, 0); }, energy, inversionMax, warm ? s.T : 3000.);
       eval(t, v, 0);
       update(s);
     } catch (const runtime_error &) {

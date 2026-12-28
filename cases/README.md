@@ -6,6 +6,7 @@
 
 | 算例报告 | 输入 | 参考数据 | 计算结果 |
 | --- | --- | --- | --- |
+| [星舰 70 km / 60°](engineering/starShip/README.md) | [Air-5 双温](engineering/starShip/70km-aoa60-air5/case.yaml) | 用户提供的来流与 Fluent 网格 | [服务器续算](engineering/starShip/SERVER.md) |
 | [三维整球 MPI](engineering/sphere3d/README.md) | [32×48×16](engineering/sphere3d/case.yaml) | [Nonaka 来流](engineering/nonaka/reference/conditions.yaml) | [球面与截面](engineering/sphere3d/results/fields.png) · [收敛与壁面](engineering/sphere3d/results/history.png) |
 | [轴对称整球](engineering/full-sphere/README.md) | [48×96](engineering/full-sphere/case.yaml) | [Nonaka 来流](engineering/nonaka/reference/conditions.yaml) | [流场](engineering/full-sphere/results/fields.png) · [历史与壁面](engineering/full-sphere/results/history.png) |
 | [Sod 激波管](verification/sod/README.md) | [200 单元](verification/sod/case.yaml) | [解析解](verification/sod/reference/exact.csv) | [对照图](verification/sod/results/sod.png) · [逐点值](verification/sod/results/sod.csv) |

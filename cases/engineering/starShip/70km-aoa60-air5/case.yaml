@@ -1,0 +1,23 @@
+geometry: 3d
+mesh: ../External90.msh.h5
+cff_polyhedra: true
+scale: 1.0
+boundaries: {farfield: farfield, outlet: outlet, wall_ship: wall}
+initial: [8.281e-5, -0.0, -3500.0, 6062.17782649107, 5.22]
+wall_T: 1000
+model: air5-2T
+air5_inversion_max_K: 50000
+heavy_mass_fractions: {N2: 0.767, O2: 0.233}
+chemistry: park93-gdtk
+transport: mutation
+scheme: lu-sgs
+order: 2
+first_order_steps: 200
+steps: 12000
+interval: 200
+cfl: 10
+cfl_start: 0.1
+cfl_ramp_steps: 500
+cfl_backoff: true
+sgs_flux_jacobian: true
+steady_window: 500

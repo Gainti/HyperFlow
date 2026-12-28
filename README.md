@@ -56,7 +56,8 @@ python3 scripts/bench.py runs/timing
 - YAML 的必填键和可选键在 python/hf.py 的 prepare 中校验。mesh 相对于 YAML。geometry 为 planar、axisymmetric 或 3d，scale 是原坐标转米的乘数。initial 为 [kg/m³, m/s, m/s, m/s, Pa]，右状态 right 和切分坐标 split 成对使用。边界分区逐一映射 farfield、inlet、outlet、slip、axis、wall 或 adiabatic。wall 需要 wall_T，单位 K。lid 为上壁 x 速度。完美气体 mu、k 默认零。
 - model 选 perfect、air5-1T、air5-2T、air11-1T、air11-2T。空气需 chemistry 和 heavy_mass_fractions，可选 Tv_T 及 transport=mutation。Air-11 必填 ne_threshold，单位 m⁻³。配置 cases/basic/ion/case.yaml 是合成的两单元算例。指定测线的输出按单元常值采样，相邻采样点间线性插值，超阈值区间只计测线覆盖部分，端点标志表示仍高于阈值。
 - steps 为步数上限，稳态定比热与 Air-5 默认 lu-sgs，正 end_time 与 Air-11 默认 explicit。lu-sgs 的试验输入上限为 10000，bdf2 上限为 10，其他格式上限为 1。渐增、回退和自动停止见 [隐式测试](cases/checks/steady/README.md)，interval 为检查点间隔，end_time 适用于 explicit 和 bdf2。scheme 可选 explicit、local、lu-sgs 或 bdf2，flux 默认 hlle，定比热可选 hllc。定比热、Air-5 与 Air-11 均可选 order=2，空气模型使用 HLLE。隐式二阶物理时间格式 bdf2 使用固定步长 end_time/steps，限串行定比热与 Air-5 双温，暂不支持断点续算。
-- Fluent ASCII 支持十六进制 ID 和面分块，CFF 只实现 meshes/1 下 nodes/coords、faces/nodes、faces/c0、faces/c1 与 zoneTopology 的特定布局。仅测试自制样本。输入要求 c0 在面环右手法向一侧，平面边按右法向，内部反转至外法向。仅处理可正体积分解的闭合单元及平面多边形面。非共形、周期、悬挂、传统二进制及 cas.h5 请先转换为共形 Fluent ASCII。未验证全部导出器、非凸与自交情形。
+- [星舰 70 km / 60° 三维 Air-5](cases/engineering/starShip/README.md) 使用可选的 `cff_polyhedra` 读取真实 Fluent 翘曲多边形网格。限单流体区连续编号，默认关闭。二阶 LU-SGS 可通过 `first_order_steps` 设置一阶启动步数。见[服务器续算说明](cases/engineering/starShip/SERVER.md)。
+- Fluent ASCII 支持十六进制 ID 和面分块，CFF 只实现 meshes/1 下 nodes/coords、faces/nodes、faces/c0、faces/c1 与 zoneTopology 的特定布局。默认路径仅测试自制样本。输入要求 c0 在面环右手法向一侧，平面边按右法向，内部反转至外法向。仅处理可正体积分解的闭合单元及平面多边形面。非共形、周期、悬挂、传统二进制及 cas.h5 请先转换为共形 Fluent ASCII。未验证全部导出器、非凸与自交情形。
 - input.h5 schema=1 存网格、ID、单位映射、输入摘要和参数。latest.h5 和 previous.h5 存守恒场、步数和时间，恢复要求网格与物理输入摘要一致。历史单独保存，恢复不会拼接旧记录。field.vtu 为单元值，boundary.vtp 为边界几何和分区，field.pvd 索引末步。history.csv、monitor.csv 与 wall.csv 详细定义见模型文档。
 - scripts/smoke.slurm 仅为单任务模板，未提交服务器。没有上传、发布或选择自研代码许可证。复制源码时排除 build*、runs、缓存和外部资料。
 

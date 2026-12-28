@@ -18,9 +18,9 @@ binary = Path(os.getenv('FLOW',root/'build-release/flow')).resolve()
 def prepare(file, dest, cmd, source=None):
     c = yaml.safe_load(file.read_text())
     mandatory = {'model','geometry','mesh','scale','boundaries','steps','cfl','initial'}
-    extra = {'warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
+    extra = {'cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
     if c.get('model')!='perfect':
-        extra.update(['wall_gamma','species_diffusion','chemistry','heavy_mass_fractions','Tv_T','ne_threshold','transport'])
+        extra.update(['air5_inversion_max_K','wall_gamma','species_diffusion','chemistry','heavy_mass_fractions','Tv_T','ne_threshold','transport'])
     require(mandatory<=c.keys()<=mandatory|extra,'unknown or missing option')
     require(('right' in c)==('split' in c),'right and split must be paired')
     # A positive end_time requests physical time. Keep legacy Air-11 explicit.
@@ -30,6 +30,10 @@ def prepare(file, dest, cmd, source=None):
             default = ['explicit','lu-sgs','local','bdf2'][int(old['params'][7])]
     scheme = c.get('scheme',default)
     require(scheme in ('explicit','lu-sgs','local','bdf2'), 'scheme')
+    first_order = c.get('first_order_steps',0)
+    require(type(first_order)==int and 0<=first_order<2**31 and
+            (not first_order or (scheme=='lu-sgs' and c.get('order')==2)),
+            'first_order_steps requires second-order LU-SGS')
     warmup = c.get('warmup_steps',0)
     require(type(warmup)==int and 0<=warmup<2**31 and (not warmup or scheme=='bdf2'),
             'warmup_steps requires bdf2')
@@ -100,10 +104,20 @@ def prepare(file, dest, cmd, source=None):
     with h5py.File(dest/'input.h5','w') as h:
         h.attrs['config']=file.read_text()
         h.attrs['scheme']=scheme
+        if 'air5_inversion_max_K' in c:
+            limit=c['air5_inversion_max_K']
+            require(c['model']=='air5-2T' and 20000<=limit<=50000,'Air-5 inversion range')
+            h['air5_inversion_max_K']=np.array([limit],float)
+        if first_order:
+            h['first_order_steps']=np.array([first_order],float)
         if warmup:
             h['warmup_steps']=np.array([warmup],float)
         h.attrs['source_sha256']=hashlib.sha256(mesh.read_bytes()).hexdigest()
-        convert(c,mesh,h)
+        if c.get('cff_polyhedra'):
+            from cff_poly import convert_poly
+            convert_poly(c,mesh,h)
+        else:
+            convert(c,mesh,h)
         if air is not None and air[2]==2:
             import park
             table,sha=park.load(5 if air[0]==5 else 11)
