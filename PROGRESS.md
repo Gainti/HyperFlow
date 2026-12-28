@@ -67,3 +67,5 @@
 - 2026-12-28 · P2 拆分网格、面通量、重构、并行通信和输出，入口仅调用 run。补齐 runs/sun 内 SUNDIALS 6.4.1，cmake --build build-full -j5 退出 0，见 runs/p2.log。
 
 - 2026-12-28 · P3 独立热力学、反应与扩散，拆分 AirFlow。cmake --build build-full -j6 与 ctest --test-dir build-full --output-on-failure 退出 0，5/5，见 runs/p3.log。
+
+- 2026-12-28 · P4 分离空间残差、边界、推进、CFL 与物理时间层。cmake --build build-full -j6 与 CTest 5/5 通过，见 runs/p4.log。

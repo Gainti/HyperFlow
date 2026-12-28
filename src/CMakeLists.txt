@@ -15,7 +15,8 @@ if(AIR_PROBE)
 endif()
 
 function(hf_flow_library target)
-  add_library(${target} STATIC flow/driver/run.cpp)
+  add_library(${target} STATIC flow/driver/run.cpp
+    flow/driver/spatial.cpp flow/driver/advance.cpp)
   target_link_libraries(${target} PUBLIC hf_headers hdf5_serial_cpp PkgConfig::H5 Eigen3::Eigen OpenMP::OpenMP_CXX)
   if(AIR_PROBE)
     target_compile_definitions(${target} PUBLIC AIR_FLOW)

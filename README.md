@@ -9,6 +9,7 @@ HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有
 | [cases](cases/README.md) | 按算例归档输入、网格、参考数据、计算结果和报告 |
 | [apps](apps/) · [src](src/) · [python](python/) | C++ 入口与计算库、Python 运行入口与前后处理 |
 | [physics](src/physics/) · [air](src/flow/air/) | 物性、反应与扩散模型及其流动耦合 |
+| [flow](src/flow/driver/) · [numerics](src/numerics/) · [time](src/time/) | 求解调度、空间离散、时间推进 |
 | [tests](tests/) · [scripts](scripts/) | 自动化测试、构建、批量计算及绘图 |
 | [docs](docs/model.md) · [references](references/MECHANISMS.md) | 模型说明、机理来源与通用验收标准 |
 | `runs/` · `build-*/` | 本地原始计算和构建产物，不纳入版本控制 |

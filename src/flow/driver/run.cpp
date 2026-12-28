@@ -10,14 +10,10 @@
 #include "mesh/topology.hpp"
 #include "io/monitor.hpp"
 #include "io/output.hpp"
-#include "parallel/halo.hpp"
-#include "numerics/reconstruction/gradient.hpp"
-#include "numerics/flux/riemann.hpp"
-#include "numerics/flux/viscous.hpp"
-#include "time/implicit/sweep.hpp"
-#ifdef AIR_FLOW
-#include "flow/air/air_flow.hpp"
-#endif
+#include "flow/driver/system.hpp"
+#include "time/control/cfl.hpp"
+#include "time/control/bdf2.hpp"
+#include "flow/perfect/state.hpp"
 
 namespace hyperflow {
 volatile sig_atomic_t halt = 0;
@@ -139,7 +135,7 @@ int run(int argc, char **argv) {
   check(!bdf, "BDF2 requires serial flow");
 #endif
   const double physicalDt = bdf ? P(4)/P(0) : 0.;
-  Mat current, previous;
+  PhysicalLevels levels;
   // Negative counters are steady LU-SGS initialization, not physical time.
   const int warmup = bdf && h.nameExists("warmup_steps")
                          ? int(readData(h,"warmup_steps",1)(0)) : 0;
@@ -151,9 +147,6 @@ int run(int argc, char **argv) {
     innerLog.precision(17);
     innerLog << "step,iterations,defect,cell\n";
   }
-#ifdef AIR_FLOW
-  vector<AirFlow::S> species, oldSpecies;
-#endif
   check(bdf || !(implicit || localStep) || !P(4), "pseudo-time is not physical time");
   auto start = chrono::steady_clock::now();
   const int outputInterval = h.nameExists("output_interval")
@@ -162,217 +155,22 @@ int run(int argc, char **argv) {
   const int startup = h.nameExists("first_order_steps")
       ? int(readData(h,"first_order_steps",1)(0)) : 0;
   int first = step;
+  FlowSystem system{N, owned, C, P, ids, far, faces, adj, ls, U, W, R, spec, raw, slope,
+#ifdef AIR_FLOW
+                    air.get(),
+#endif
+#ifdef DISTRIBUTED
+                    halo,
+#endif
+  };
   while (step < P(0) && minimum(halt ? 0. : 1.) && (!P(4) || time < P(4))) {
     const bool secondOrder = P(6) && (!startup || step >= startup);
+    system.prepare(secondOrder);
+    system.computeFluxes(secondOrder);
 #ifdef DISTRIBUTED
-    auto local = [&](int k) {
-      auto &f = faces[k];
-      return f.i < owned ? f.i : f.j;
-    };
-    auto ghost = [&](int k) {
-      auto &f = faces[k];
-      return f.i < owned ? f.j : f.i;
-    };
-    // Transfer the recovered thermodynamic state once, before property and
-    // gradient evaluation. No inversion or chemistry solve on halo cells.
-    int stateWidth = 5;
-#ifdef AIR_FLOW
-    if (air) stateWidth += 10;
+    system.exchangeFluxes();
 #endif
-    halo.exchange(
-        stateWidth,
-        [&](int k, double *b) {
-          int i = local(k);
-          Map<Q> q(b);
-          q = U.row(i);
-#ifdef AIR_FLOW
-          if (air) {
-            const auto &a = air->state[i];
-            Map<Q>(b + 5) = a.rho.head<5>();
-            b[10] = a.rho[10];
-            b[11] = a.T;
-            b[12] = a.Tv;
-            b[13] = a.p;
-            b[14] = a.sound;
-          }
-#endif
-        },
-        [&](int k, double *b) {
-          int j = ghost(k);
-          U.row(j) = Map<Q>(b);
-#ifdef AIR_FLOW
-          if (air) {
-            auto &a = air->state[j];
-            a.rho.head<5>() = Map<Q>(b + 5);
-            a.rho[10] = b[10];
-            a.T = b[11];
-            a.Tv = b[12];
-            a.p = b[13];
-            a.sound = b[14];
-          }
-#endif
-        });
-#endif
-#ifdef AIR_FLOW
-    if (air)
-      air->prepare(W, U, owned);
-    else
-#endif
-      for (int i = 0; i < N; i++) {
-        W.row(i) = primitive(U.row(i));
-        check(valid(W.row(i)), "state");
-      }
-    bool gradientsNeeded = secondOrder || P(8) || P(9);
-#ifdef AIR_FLOW
-    if (air && air->transport) {
-      gradientsNeeded = true;
-      for (int i = 0; i < owned; i++)
-        air->gradientsAt(i, ls[i]);
-    }
-#endif
-#ifdef AIR_FLOW
-    if (air && secondOrder)
-      air->reconstructAir(W, C, ls, adj, faces, owned);
-#endif
-    if (gradientsNeeded) {
-#pragma omp parallel for if (N > 512)
-      for (int i = 0; i < owned; i++)
-        reconstruct(i, W, C, ls[i], adj[i], faces, raw[i], slope[i]);
-#ifdef DISTRIBUTED
-      int width = 30;
-#ifdef AIR_FLOW
-      using TransportGrad = Matrix<double, 7, 3>;
-      if (air && secondOrder) width += 30;
-      if (air && air->transport) width += 21;
-#endif
-      halo.exchange(
-          width,
-          [&](int k, double *b) {
-            int i = local(k);
-            Map<Grad> a(b), d(b + 15);
-            a = raw[i];
-            d = slope[i];
-#ifdef AIR_FLOW
-            if (air && secondOrder) {
-              Map<Grad>(b + 30) = air->speciesSlope[i];
-              Map<Grad>(b + 45) = air->thermalSlope[i];
-            }
-            if (air && air->transport)
-              Map<TransportGrad>(b + width - 21) = air->gradients[i];
-#endif
-          },
-          [&](int k, double *b) {
-            int j = ghost(k);
-            raw[j] = Map<Grad>(b);
-            slope[j] = Map<Grad>(b + 15);
-#ifdef AIR_FLOW
-            if (air && secondOrder) {
-              air->speciesSlope[j] = Map<Grad>(b + 30);
-              air->thermalSlope[j] = Map<Grad>(b + 45);
-            }
-            if (air && air->transport)
-              air->gradients[j] = Map<TransportGrad>(b + width - 21);
-#endif
-          }, Halo::Direction::Gradients);
-#endif
-    }
-    exception_ptr faceError;
-#pragma omp parallel for if (N > 512)
-    for (auto &f : faces) {
-      f.reduced = false;
-      if (f.i >= owned)
-        continue;
-      auto value = [&](int i) -> Q {
-        Q w = W.row(i);
-        if (secondOrder)
-          w += slope[i] * (f.x - C.block<1, 3>(i, 0).transpose());
-        return w;
-      };
-      Q l = value(f.i), r = l;
-      if (f.j >= 0)
-        r = value(f.j);
-      else if (f.bc == 1 || f.bc == 7)
-        r = far;
-      else if (f.bc != 2)
-        r.segment<3>(1) -= 2 * f.n.dot(l.segment<3>(1)) * f.n;
-#ifdef AIR_FLOW
-      if (air) {
-        try {
-          air->face(f, &f - faces.data(), l, r, U, C);
-          if (air->transport)
-            air->diffuse(f, &f - faces.data(), C, W, raw, P(10));
-        } catch (...) {
-#pragma omp critical
-          { faceError = current_exception(); }
-        }
-        continue;
-      }
-#endif
-      riemann(f, l, r, P(2));
-      if (P(8) || P(9))
-        viscous(f, W, C, raw, P(8), P(9), P(10), P(11));
-    }
-    if (faceError) rethrow_exception(faceError);
-#ifdef DISTRIBUTED
-    int fluxWidth = 6;
-#ifdef AIR_FLOW
-    if (air) fluxWidth += 7;
-#endif
-    halo.exchange(
-        fluxWidth,
-        [&](int k, double *b) {
-          Map<Q> q(b);
-          q = faces[k].f;
-          b[5] = faces[k].speed;
-#ifdef AIR_FLOW
-          if (air) {
-            Map<Q>(b + 6) = air->terms[k].flux.head<5>();
-            b[11] = air->terms[k].flux[10];
-            b[12] = air->terms[k].speed;
-          }
-#endif
-        },
-        [&](int k, double *b) {
-          faces[k].f = Map<Q>(b);
-          faces[k].speed = b[5];
-#ifdef AIR_FLOW
-          if (air) {
-            air->terms[k].flux.head<5>() = Map<Q>(b + 6);
-            air->terms[k].flux[10] = b[11];
-            air->terms[k].speed = b[12];
-          }
-#endif
-        }, Halo::Direction::Fluxes);
-#endif
-    Q budget = Q::Zero();
-    for (auto &f : faces)
-      if (f.j < 0)
-        budget += f.a * f.f;
-#pragma omp parallel for if (N > 512)
-    for (int i = 0; i < owned; i++) {
-      Q res = Q::Zero();
-      spec[i] = 0;
-      for (int k : adj[i]) {
-        auto &f = faces[k];
-        res += (i == f.i ? 1 : -1) * f.a * f.f;
-        spec[i] += f.a * f.speed;
-      }
-#ifdef AIR_FLOW
-      if (air)
-        air->assemble(i, adj[i], faces, C(i, 3));
-#endif
-      double hoop = 0;
-      double mu = P(8);
-#ifdef AIR_FLOW
-      if (air && air->transport)
-        mu = air->tr[i].mu;
-#endif
-      if (C(i, 4) > 0)
-        hoop =
-            2 * mu / 3 * (2 * W(i, 2) / C(i, 1) - raw[i](1, 0) - raw[i](2, 1));
-      res[2] -= (W(i, 4) - hoop) * C(i, 4);
-      R.row(i) = res;
-    }
+    Q budget = system.assemble();
     double ne = 0;
     Matrix<double, 11, 1> extra = Matrix<double, 11, 1>::Zero();
 #ifdef AIR_FLOW
@@ -382,70 +180,10 @@ int run(int argc, char **argv) {
         extra += air->residual[i].cwiseAbs();
       }
 #endif
-    // Freeze both physical levels throughout each nonlinear solve. The first
-    // backward Euler step has O(dt^2) starting error, sufficient for BDF2.
-    bool accepted = false;
     const bool physical = bdf && step >= 0;
-    if (physical) {
-      if (!inner) {
-        previous.swap(current);
-        current = U;
-        if (!step) previous = current;
-#ifdef AIR_FLOW
-        if (air) {
-          oldSpecies.swap(species);
-          species.resize(N);
-          for (int i=0; i<N; ++i) species[i] = air->state[i].rho;
-          if (!step) oldSpecies = species;
-        }
-#endif
-      }
-      const double alpha = step ? 1.5 : 1.;
-      double defect = 0;
-      int worst = -1;
-      Mat spatial = R;
-      for (int i=0; i<N; ++i) {
-        const double rate = C(i,3)/physicalDt;
-        R.row(i) += rate * (alpha*(U.row(i)-current.row(i))
-                            -.5*(current.row(i)-previous.row(i)));
-        // Normalize by local density, momentum scale sqrt(rho E), energy.
-        // Trace species use total density to avoid division by absent species.
-        const double rho = current(i,0), energy = max(abs(current(i,4)), W(i,4));
-        double err = max({abs(R(i,0))/rho, abs(R(i,4))/energy,
-                          R.row(i).segment<3>(1).cwiseAbs().maxCoeff()/sqrt(rho*energy)});
-#ifdef AIR_FLOW
-        if (air) {
-          auto &r = air->residual[i];
-          r += rate * (alpha*(air->state[i].rho-species[i])
-                       -.5*(species[i]-oldSpecies[i]));
-          err = max({err, r.head<5>().cwiseAbs().maxCoeff()/rho, abs(r[10])/energy});
-        }
-#endif
-        if (!isfinite(err)) throw runtime_error("nonfinite BDF2 residual");
-        if (err/rate > defect) { defect = err/rate; worst = i; }
-        // Existing SGS diagonal is spec*(1/CFL+1/2). Add alpha*V/dt
-        // without changing any off-diagonal face coupling or physical flux.
-        spec[i] += alpha*rate/(1/P(1)+.5);
-      }
-      accepted = defect <= 1.e-10;
-      if (accepted || inner>=400) {
-        innerLog << step+1 << ',' << inner << ',' << defect << ','
-                 << (worst<0 ? -1 : ids(worst)) << endl;
-        check(accepted, "BDF2 did not converge, see inner.csv");
-        R.swap(spatial); // monitor the spatial residual at the accepted state
-      }
-    }
+    bool accepted = physical && levels.correct(system, step, inner, physicalDt, innerLog);
     if (!physical || accepted) monitor.write(step + 1, faces, W, owned, budget, ne, extra);
-    // Absolute step count keeps the same CFL schedule across restarts.
-    double cfl = P(1);
-    if (P.size() >= 13 && step < P(12))
-      cfl *= pow(P.size()==17 ? P(15)/P(1) : 0.1, 1. - step / P(12));
-    // During initialization use the same decade ramp as cfl_ramp_steps.
-    if (step<0 && step+warmup<150)
-      cfl *= pow(0.1, 1. - (step+warmup)/150.);
-    // Absolute step includes the entire fast start across checkpoint restarts.
-    if (finish.size() && step>=finish(0)) cfl = finish(1);
-    cfl = min(cfl, cflCap);
+    double cfl = scheduledCfl(P, step, warmup, finish, cflCap);
     double dt = (implicit || localStep) ? 1. : minimum(
         cfl *
         (C.col(3).head(owned).array() / spec.head(owned).array()).minCoeff());
@@ -454,118 +192,8 @@ int run(int argc, char **argv) {
     double minCfl = cfl, maxCfl = cfl;
     int fallback = 0, traceFallback = 0, retries = 0;
     if (!accepted) {
-      if (implicit) {
-#ifdef AIR_FLOW
-        if (air)
-          air->implicitSweep(delta, U, R, C, adj, faces, spec, cfl, owned);
-        else
-#endif
-          sweep(delta, R, W, adj, faces, spec, cfl, owned);
-        // Apply one common damping to the full conservative correction,
-        // including the local positivity fallback, without changing R.
-        dt = relaxation;
-      }
-      if (localStep) dt = 1;
-#ifdef AIR_FLOW
-      if (implicit && air) {
-        if (air->coldCfl) maxCfl=0;
-        // A coupled Newton step can point out of the positive cone even
-        // at arbitrarily small damping when a trace species is absent.
-        for (int i = 0; i < owned; i++) {
-          double localCfl = air->cellCfl(i,U(i,0),cfl);
-          minCfl = min(minCfl,localCfl);
-          maxCfl = max(maxCfl,localCfl);
-          if ((air->state[i].rho + air->correction[i]).minCoeff() < 0) {
-            // Diagnostic only. Count cells where a negative prediction
-            // involves a species with current mass fraction below 1e-12.
-            for (int j=0; j<air->heavy; ++j) {
-              double rho = air->state[i].rho[j];
-              if (rho<1.e-12*U(i,0) && rho+air->correction[i][j]<0) {
-                ++traceFallback;
-                break;
-              }
-            }
-            double factor = -min(localCfl, 1.) / spec[i];
-            air->correction[i] = factor * air->residual[i];
-            delta.row(i) = factor * R.row(i);
-            // BDF history can point out of the positive cone for vanishing
-            // upstream species. Dampen the whole local correction, never
-            // clip a partial density or alter the conservative residual.
-            // The next sweep still tests every equation in this cell.
-            if (physical) {
-              double scale = 1.;
-              for (int j = 0; j < 5; ++j) {
-                const double change = air->correction[i][j];
-                if (change < -air->state[i].rho[j])
-                  scale = min(scale, .5 * air->state[i].rho[j] / -change);
-              }
-              air->correction[i] *= scale;
-              delta.row(i) *= scale;
-            }
-            fallback++;
-          }
-        }
-      }
-#endif
-      for (;;) {
-        trial = U;
-        int bad = -1;
-#pragma omp parallel for if (localStep && N > 512) reduction(+:retries) reduction(max:bad)
-        for (int i = 0; i < owned; i++) {
-          if (localStep) {
-            // Each cell damps its own update, leaving the steady residual unchanged.
-            double factor = P(1) / spec[i];
-            int cuts = 0;
-            for (;;) {
-              trial.row(i) = U.row(i) - factor * R.row(i);
-#ifdef AIR_FLOW
-              if (air ? air->advance(i, factor, trial) : valid(primitive(trial.row(i))))
-#else
-              if (valid(primitive(trial.row(i))))
-#endif
-                break;
-              if (++cuts > 20) { bad = i; break; }
-              factor *= .5;
-            }
-            retries += cuts;
-            continue;
-          }
-          if (implicit)
-            trial.row(i) += dt * delta.row(i);
-          else
-            trial.row(i) -= dt / C(i, 3) * R.row(i);
-#ifdef AIR_FLOW
-          if (air) {
-            if (!air->advance(i, implicit ? dt : dt / C(i, 3), trial)) {
-              bad = i;
-            }
-            continue;
-          }
-#endif
-          if (!valid(primitive(trial.row(i)))) {
-            bad = i;
-          }
-        }
-        check(!localStep || bad < 0, "local positivity");
-        if (minimum(bad < 0 ? 1. : 0.))
-          break;
-        if (++retries > 20) {
-#ifdef AIR_FLOW
-          if (air && bad >= 0)
-            cerr << "partial " << air->state[bad].rho.transpose() << " residual "
-                 << air->residual[bad].transpose() << endl;
-#endif
-          if (bad >= 0) {
-            cerr << ids(bad) << " " << U.row(bad) << endl;
-          }
-          throw runtime_error("positivity");
-        }
-        dt *= 0.5;
-      }
-#ifdef AIR_FLOW
-      if (air)
-        air->state.swap(air->next);
-#endif
+      system.advance(trial, delta, implicit, localStep, physical, relaxation, cfl,
+                     dt, retries, fallback, traceFallback, minCfl, maxCfl);
       // All ranks use the same positivity decision. Keep a conservative cap
       // after a retry so that ramp-up cannot immediately repeat the overshoot.
       if (backoff && retries)
