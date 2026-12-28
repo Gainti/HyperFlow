@@ -119,17 +119,17 @@ Q action(Q w, Q du, V n) {
 }
 void sweep(Mat &delta, const Mat &R, const Mat &W,
            const vector<vector<int>> &adj, const vector<Face> &faces,
-           const VectorXd &spec, double cfl) {
+           const VectorXd &spec, double cfl, int owned) {
   // D is a scalar multiple of I for the source-free spectral split.
   for (int pass = 0; pass < 2; pass++)
-    for (int k = 0; k < W.rows(); k++) {
-      int i = pass ? W.rows() - 1 - k : k;
+    for (int k = 0; k < owned; k++) {
+      int i = pass ? owned - 1 - k : k;
       double diag = spec[i] * (1 / cfl + .5);
       Q rhs = pass ? Q::Zero().eval() : Q(-R.row(i).transpose());
       for (int index : adj[i]) {
         auto &f = faces[index];
         int j = f.i == i ? f.j : f.i;
-        if (j < 0 || (pass ? j < i : j > i))
+        if (j < 0 || j >= owned || (pass ? j < i : j > i))
           continue;
         Q du = delta.row(j);
         rhs -= .5 * f.a *

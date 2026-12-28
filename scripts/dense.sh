@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run from solver/ after sourcing scripts/env.sh. Use a fresh output root.
+# Run from the repository root after sourcing scripts/env.sh. Use a fresh output root.
 set -euo pipefail
 out=${1:-runs/dense}
 mkdir "$out"

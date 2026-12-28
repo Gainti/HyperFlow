@@ -1,0 +1,66 @@
+"""Pseudo-time defaults, CFL ramp, stopping criteria and restart."""
+import h5py
+import numpy as np
+import pytest
+from hf import run
+from test_flow import case, state
+from diagnose import evaluate
+
+
+@pytest.mark.parametrize('model', ['perfect','air5-1T','air5-2T','air11-1T','air11-2T'])
+def test_default_scheme(tmp_path,model):
+    opts = {} if model == 'perfect' else dict(
+        chemistry='frozen', heavy_mass_fractions={'N2':1.}, ne_threshold=1e15)
+    for transient in [False,True]:
+        d = tmp_path/str(transient)
+        f = case(tmp_path,model=model,end_time=1e-8 if transient else 0,**opts)
+        run('mesh',f,d)
+        with h5py.File(d/'input.h5') as h:
+            implicit = not (transient or model.startswith('air11'))
+            assert h.attrs['scheme']==('lu-sgs' if implicit else 'explicit')
+            assert h['params'][7]==int(implicit)
+
+
+@pytest.mark.parametrize('opts', [
+    {'scheme':'local','cfl_ramp_steps':4},
+    {'scheme':'explicit','cfl':1.1},
+    {'scheme':'lu-sgs','end_time':1.},
+    {'cfl_ramp_steps':-1}, {'cfl_ramp_steps':1.5}, {'steady_window':1},
+    {'scheme':'explicit','steady_window':10}])
+def test_reject_inconsistent_controls(tmp_path,opts):
+    with pytest.raises(ValueError):
+        run('mesh',case(tmp_path,**opts),tmp_path/'bad')
+
+
+def test_ramp_restart(tmp_path):
+    opts = dict(initial=[1,0,0,0,1],right=[.125,0,0,0,.1],split=1,
+                boundaries={'outside':'outlet'},steps=1,cfl=2.,cfl_ramp_steps=6)
+    run('solve',case(tmp_path,**opts),tmp_path/'one')
+    run('solve',case(tmp_path,**dict(opts,cfl=.2,cfl_ramp_steps=0)),tmp_path/'slow')
+    np.testing.assert_allclose(state(tmp_path/'one'),state(tmp_path/'slow'),rtol=1e-14)
+    f = case(tmp_path,**dict(opts,steps=9))
+    run('solve',f,tmp_path/'full')
+    run('resume',f,tmp_path/'resumed',tmp_path/'one')
+    np.testing.assert_array_equal(state(tmp_path/'full'),state(tmp_path/'resumed'))
+    with h5py.File(tmp_path/'resumed/latest.h5') as ck:
+        assert ck['state'][:,0].tolist()==[9,0]
+
+
+def test_steady_stop(tmp_path):
+    d = tmp_path/'steady'
+    run('solve',case(tmp_path,steps=40,steady_window=8,cfl_ramp_steps=10),d)
+    assert evaluate(d,8)['debug_pass']
+    with h5py.File(d/'latest.h5') as ck:
+        assert ck['state'][:,0].tolist()==[11,0]
+
+
+def test_backoff_restart(tmp_path):
+    opts = dict(initial=[1,10,0,0,1],right=[.125,-10,0,0,.1],split=1,
+                boundaries={'outside':'outlet'},steps=1,cfl=10,cfl_backoff=True)
+    run('solve',case(tmp_path,**opts),tmp_path/'one')
+    with h5py.File(tmp_path/'one/latest.h5') as ck:
+        assert 0 < ck['cfl_cap'][0,0] < 10
+    f = case(tmp_path,**dict(opts,steps=5))
+    run('solve',f,tmp_path/'full')
+    run('resume',f,tmp_path/'resumed',tmp_path/'one')
+    np.testing.assert_array_equal(state(tmp_path/'full'),state(tmp_path/'resumed'))

@@ -1,4 +1,4 @@
-"""Small single-process timings. Run from solver/ with FLOW set."""
+"""Small single-process timings. Run from the repository root with FLOW set."""
 import os
 import sys
 from pathlib import Path

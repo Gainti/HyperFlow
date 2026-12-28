@@ -92,3 +92,35 @@ def test_trace_implicit(tmp_path):
     run('solve',f,tmp_path/'sgs')
     history=np.genfromtxt(tmp_path/'sgs/history.csv',names=True,delimiter=',')
     assert history['block_fallback_cells'].sum()>0
+
+
+def probe_balance(*args):
+    import io
+    probe = binary.parent/'park_balance'
+    if not probe.exists():
+        pytest.skip('requires park_balance')
+    data = ' '.join(map(str,park.load(5)[0].ravel()))
+    return np.loadtxt(io.StringIO(subprocess.check_output([probe,*args],text=True,input=data)))
+
+
+def test_park_detailed_balance():
+    result = probe_balance()
+    assert result.shape==(80,6)
+    assert np.all(np.isfinite(result)) and np.all(result[:,4]>0)
+    assert np.max(result[:,5])<1e-9
+
+
+def test_park_forward_sources():
+    # Independent SI rates for the specified reactants, including atomic colliders.
+    result = probe_balance('--forward')
+    assert result.shape==(10,7)
+    nu = np.array([[2,0,0,-1,0],[0,2,0,0,-1],[1,1,-1,0,0],
+                   [1,-1,-1,0,1],[1,-1,1,-1,0]])
+    for two,k,*values in result:
+        t = 6000 if two else 8000
+        rates = [7e15*t**-1.6*np.exp(-113200/t)*3*(5+2*4.2857),
+                 2e15*t**-1.5*np.exp(-59500/t)*(5+2*5),
+                 5e9*np.exp(-75500/t)*(5+2*20),
+                 8.4e6*np.exp(-19450/8000)*2,
+                 6.4e11/8000*np.exp(-38400/8000)*6]
+        np.testing.assert_allclose(values,rates[int(k)]*nu[int(k)],rtol=1e-11,atol=1e-12)

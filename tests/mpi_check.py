@@ -10,7 +10,7 @@ if sys.argv[2]=='setup':
     cfg=dict(mesh='grid.msh',geometry='planar',model='perfect',scale=1,
         boundaries=dict(top='slip',bottom='slip',left='outlet',right='outlet'),
         initial=[1,0,0,0,1],right=[.125,0,0,0,.1],split=.5,
-        steps=25,cfl=.7,order=2,flux='hllc',interval=10)
+        scheme='explicit',steps=25,cfl=.7,order=2,flux='hllc',interval=10)
     file=base/'case.yaml'
     file.write_text(yaml.safe_dump(cfg))
     for t in (1,4):

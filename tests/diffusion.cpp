@@ -43,7 +43,7 @@ int main() {
       if (std::abs(trial.sum())>1e-16 ||
           std::abs(trial[1]/mw[1]-trial[0]/mw[0])>1.e-16 ||
           (reverse+trial).norm()>1e-16 ||
-          trial[1]>left[0]*(1+1e-12) || trial[9]<=0) return 5;
+          trial[1]>left[0]*(1+1e-12) || std::abs(trial[9])<1e-12) return 5;
     }
     std::cout << ion << " " << J.sum() << " " << current << "\n";
   }

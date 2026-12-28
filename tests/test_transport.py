@@ -22,7 +22,7 @@ def test_balance(tmp_path):
     channel(mesh,1,10)
     d=tmp_path/'box'
     f=case(tmp_path,mesh=str(mesh),initial=[1,0,0,0,287.05*310],steps=1,
-           mu=1,k=1000,wall_T=300,flux='hllc',
+           scheme='explicit',mu=1,k=1000,wall_T=300,flux='hllc',
            boundaries=dict(top='wall',bottom='wall',left='slip',right='slip'))
     run('solve',f,d)
     q=np.loadtxt(d/'wall.csv',delimiter=',',skiprows=1)

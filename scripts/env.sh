@@ -1,4 +1,4 @@
-# Source from solver/ in the current development environment.
+# Source from the repository root in the current development environment.
 export PYTHONPATH="/tmp/hfpy/usr/lib/python3/dist-packages:$PWD/python:${PYTHONPATH:-}"
 export LD_LIBRARY_PATH="/tmp/hfpy/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
 export GDTK_RATES=/tmp/hf-audit

@@ -40,7 +40,7 @@ def test_invalid(tmp_path,bad):
         run('mesh',case(tmp_path,mesh=str(mesh)),tmp_path/'bad')
 
 def test_exchange(tmp_path):
-    opts=dict(initial=[1,0,0,0,1],right=[.125,0,0,0,.1],split=1,steps=1,boundaries={'outside':'outlet'})
+    opts=dict(scheme='explicit',initial=[1,0,0,0,1],right=[.125,0,0,0,.1],split=1,steps=1,boundaries={'outside':'outlet'})
     run('solve',case(tmp_path,**opts),tmp_path/'one')
     u=state(tmp_path/'one')
     assert u[0,0]<1 and u[1,0]>.125
@@ -155,7 +155,7 @@ def test_smooth(tmp_path,geometry):
             extrude(mesh,target,1.)
             mesh=target
             bc['ends']='slip'
-        f=case(tmp_path,mesh=str(mesh),geometry=geometry,initial=[1,1,0,0,1],steps=1,order=2,flux='hllc',boundaries=bc)
+        f=case(tmp_path,mesh=str(mesh),geometry=geometry,initial=[1,1,0,0,1],steps=1,order=2,scheme='explicit',flux='hllc',boundaries=bc)
         prepare(f,d,'solve')
         with h5py.File(d/'input.h5','r+') as h:
             x=h['cells'][:,0]

@@ -3,8 +3,8 @@ void ensure(bool ok) {
   if (!ok)
     throw runtime_error("invalid air property");
 }
-template <class F> double invert(F value, double target, double hi = 20000) {
-  double lo = 100, x = 3000;
+template <class F> double invert(F value, double target, double hi = 20000, double guess = 3000) {
+  double lo = 100, x = (guess > lo && guess < hi) ? guess : 3000;
   ensure(value(hi) > value(lo) && target >= value(lo) && target <= value(hi));
   for (int i = 0; i < 80; i++) {
     double err = value(x) - target;
