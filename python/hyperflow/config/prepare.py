@@ -9,8 +9,9 @@ from hyperflow.mesh.grid import convert, require
 
 def prepare(file, dest, cmd, source=None):
     c = yaml.safe_load(file.read_text())
+    c.setdefault('steps',10000)
     mandatory = {'model','geometry','mesh','scale','boundaries','steps','cfl','initial'}
-    extra = {'output_interval','cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
+    extra = {'residual_tolerance','output_interval','cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
     if c.get('model')!='perfect':
         extra.update(['air5_inversion_max_K','wall_gamma','species_diffusion','chemistry','heavy_mass_fractions','Tv_T','ne_threshold','transport'])
     require(mandatory<=c.keys()<=mandatory|extra,'unknown or missing option')
@@ -35,7 +36,13 @@ def prepare(file, dest, cmd, source=None):
     require(scheme in ('explicit','bdf2') or not c.get('end_time'),'pseudo-time cannot set end_time')
     backoff = c.get('cfl_backoff',False)
     require(type(backoff)==bool and (not backoff or scheme=='lu-sgs'),'cfl_backoff requires lu-sgs')
-    window = c.get('steady_window',0)
+    # PyYAML also parses unadorned scientific notation such as 1e-4 as text.
+    tolerance = c.get('residual_tolerance',1e-4)
+    require(type(tolerance) in (str,float,int),'residual_tolerance')
+    tolerance = float(tolerance)
+    require(0 < tolerance < 1,'residual_tolerance must be between zero and one')
+    window = c.get('steady_window',200 if 'residual_tolerance' in c else 0)
+    require('residual_tolerance' not in c or window!=0,'residual_tolerance requires steady checking')
     require(type(window)==int and (window==0 or (2<=window<=2**31-1 and scheme in ('local','lu-sgs'))),
             'steady_window requires pseudo-time and at least two samples')
     ramp = c.get('cfl_ramp_steps',0)
@@ -80,7 +87,7 @@ def prepare(file, dest, cmd, source=None):
             require(0<=c.get('wall_gamma',0)<=1 and
                     (not c.get('wall_gamma') or ('wall' in c['boundaries'].values() and
                      c.get('species_diffusion',True))), 'wall recombination requires diffusion and wall')
-    require(type(c['steps'])==int and c['steps']>0 and 0<c['cfl']<=(10000 if scheme=='lu-sgs' else 10 if scheme=='bdf2' else 1),'steps/cfl')
+    require(type(c['steps'])==int and 0<c['steps']<2**31 and 0<c['cfl']<=(10000 if scheme=='lu-sgs' else 10 if scheme=='bdf2' else 1),'steps/cfl')
     output = c.get('output_interval',0)
     require(type(output)==int and 0<=output<2**31,'output_interval')
     interval = c.get('interval',0)
@@ -90,7 +97,7 @@ def prepare(file, dest, cmd, source=None):
         require(c.get('wall_T',0)>0,'wall temperature')
     mesh = file.parent/c['mesh']
     digest = hashlib.sha256(mesh.read_bytes())
-    config = {k:v for k,v in c.items() if k not in ('steps','interval','output_interval','end_time')}
+    config = {k:v for k,v in c.items() if k not in ('steps','residual_tolerance','interval','output_interval','end_time')}
     # Distinguish implicit and legacy explicit inputs even when scheme is omitted.
     if scheme != 'explicit':
         config['scheme'] = scheme
@@ -100,6 +107,8 @@ def prepare(file, dest, cmd, source=None):
             h['output_interval']=np.array([output],float)
         h.attrs['config']=file.read_text()
         h.attrs['scheme']=scheme
+        if scheme in ('local','lu-sgs'):
+            h['residual_tolerance']=np.array([tolerance])
         if 'air5_inversion_max_K' in c:
             limit=c['air5_inversion_max_K']
             require(c['model']=='air5-2T' and 20000<=limit<=50000,'Air-5 inversion range')

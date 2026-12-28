@@ -118,7 +118,11 @@ int run(int argc, char **argv) {
   signal(SIGTERM, [](int) { halt = 1; });
   signal(SIGINT, [](int) { halt = 1; });
   Monitor monitor;
-  SteadyCheck steady(P.size() >= 14 ? int(P(13)) : 0);
+  // Preserve the stopping criterion of pre-option HDF5 inputs.
+  double tolerance = h.nameExists("residual_tolerance")
+      ? readData(h,"residual_tolerance",1)(0) : 1.e-6;
+  check(tolerance > 0 && tolerance < 1, "residual_tolerance");
+  SteadyCheck steady(P.size() >= 14 ? int(P(13)) : 0, tolerance);
   ofstream log("history.csv");
   log.precision(17);
   log << "step,time,dt,retries,rho,mx,my,mz,E,mass_out,energy_out,block_"
@@ -163,13 +167,22 @@ int run(int argc, char **argv) {
                     halo,
 #endif
   };
+  // Residuals use the pre-update state. Refresh only wall fluxes for
+  // output, including on a restart with no additional iterations.
+  int wallStep = -1;
+  auto outputWall = [&](const string &path = "wall.csv") {
+    if (wallStep != step) {
+      const bool second = P(6) && step >= startup;
+      system.prepare(second);
+      system.computeFluxes(second, true);
+      wallStep = step;
+    }
+    writeWall(faces, W, path);
+  };
   while (step < P(0) && minimum(halt ? 0. : 1.) && (!P(4) || time < P(4))) {
     const bool secondOrder = P(6) && (!startup || step >= startup);
     system.prepare(secondOrder);
     system.computeFluxes(secondOrder);
-#ifdef DISTRIBUTED
-    system.exchangeFluxes();
-#endif
     Q budget = system.assemble();
     double ne = 0;
     Matrix<double, 11, 1> extra = Matrix<double, 11, 1>::Zero();
@@ -243,14 +256,14 @@ int run(int argc, char **argv) {
         << "\n";
     if (outputInterval > 0 && step > 0 && step < P(0) && step % outputInterval == 0) {
       string base = "hf_snapshot_" + to_string(step);
-      writeWall(faces, W, base + ".csv");
+      outputWall(base + ".csv");
       checkpoint(base + ".h5");
     }
     if (startup && step % 5 == 0) { log.flush(); monitor.out.flush(); }
     if (P(5) > 0 && step % int(P(5)) == 0) {
       log.flush();
       monitor.out.flush();
-      if (step>=0) { checkpoint(); if (startup) writeWall(faces, W); }
+      if (step>=0) { checkpoint(); if (startup) outputWall(); }
     }
     if (steady.window && (!startup || step > startup) && steady.converged(monitor, norms, extra, budget) && step > P(12)) {
       cout << "steady criteria met at step " << step << "\n";
@@ -259,10 +272,17 @@ int run(int argc, char **argv) {
   }
   if (!P(5) || step % int(P(5)) || step == first)
     checkpoint();
-  writeWall(faces, W);
+  outputWall();
   cout << step - first << " steps "
        << chrono::duration<double>(chrono::steady_clock::now() - start).count()
        << " s\n";
+#ifdef DISTRIBUTED
+  ofstream timing("halo.csv");
+  timing.precision(17);
+  timing << "state_wait_s,gradient_wait_s,flux_wait_s\n"
+         << halo.waitSeconds[0] << "," << halo.waitSeconds[1] << ","
+         << halo.waitSeconds[2] << "\n";
+#endif
   return 0;
 }
 } // namespace hyperflow

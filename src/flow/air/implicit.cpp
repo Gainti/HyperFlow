@@ -8,13 +8,17 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
                    const VectorXd &spec, double cfl, int N) {
   // Local block SGS uses the full residual and a rank-block Jacobi split.
   int n = heavy + int(two) + 4;
-  vector<PartialPivLU<MatrixXd>> diagonal(N);
+  diagonal.resize(N);
   Mat change = Mat::Zero(N, n);
   Mat dp;
   if (fluxJac) dp = Mat::Zero(N,n);
   correction.resize(N);
+  // All cells share the same block size for this mixture.
+  MatrixXd block(n, n);
+  VectorXd rhs(n);
   for (int i = 0; i < N; i++) {
-    MatrixXd block = MatrixXd::Identity(n, n) * (spec[i] * (1 / cellCfl(i,U(i,0),cfl) + .5));
+    block.setZero();
+    block.diagonal().setConstant(spec[i] * (1 / cellCfl(i,U(i,0),cfl) + .5));
     if (reference)
       for (int j = 0; j < n; j++) {
         // Air-5 rates depend on momentum only through internal energy.
@@ -57,7 +61,7 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
   for (int pass = 0; pass < 2; pass++)
     for (int k = 0; k < N; k++) {
       int i = pass ? N - 1 - k : k;
-      VectorXd rhs = VectorXd::Zero(n);
+      rhs.setZero();
       if (!pass) {
         rhs.head(heavy) = -residual[i].head(heavy);
         if (two)

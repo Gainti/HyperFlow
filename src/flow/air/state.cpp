@@ -152,9 +152,9 @@ bool AirFlow::recover(Props &s, Q &u, bool warm) {
   return true;
 }
 
-void AirFlow::prepare(Mat &W, const Mat &U, int owned) {
+void AirFlow::prepare(Mat &W, const Mat &U, int owned, int begin, int end) {
   // Collision integrals share static transport buffers across mixtures.
-  for (int i = 0; i < W.rows(); i++) {
+  for (int i = begin; i < end; i++) {
     auto &s = state[i];
     W.row(i) = U.row(i);
     W.block<1, 3>(i, 1) /= U(i, 0);

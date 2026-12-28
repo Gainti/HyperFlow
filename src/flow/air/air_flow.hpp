@@ -27,6 +27,8 @@ struct AirFlow {
     S Y = S::Zero(), D = S::Zero(), H = S::Zero(), Hv = S::Zero();
   };
   vector<Transport> tr;
+  // Reuse LU storage between sweeps. Coefficients are recomputed each step.
+  vector<PartialPivLU<MatrixXd>> diagonal;
   vector<Matrix<double, 7, 3>> gradients;
   vector<diffusion::Data> binary;
   S molecularWeight = S::Zero();
@@ -62,7 +64,7 @@ struct AirFlow {
   Q initial(Props &s, Q w);
   void update(Props &s);
   bool recover(Props &s, Q &u, bool warm = false);
-  void prepare(Mat &W, const Mat &U, int owned);
+  void prepare(Mat &W, const Mat &U, int owned, int begin, int end);
   // Air-11 uses separate five-component ion and neutral blocks.
   vector<Grad> speciesSlope, neutralSlope, thermalSlope;
   void reconstructAir(const Mat &W, const Mat &C, const vector<Stencil> &ls,

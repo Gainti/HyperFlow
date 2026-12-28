@@ -6,6 +6,17 @@
 
 namespace hyperflow {
 void FlowSystem::prepare(bool secondOrder) {
+  auto recover = [&](int begin, int end) {
+#ifdef AIR_FLOW
+    if (air)
+      air->prepare(W, U, owned, begin, end);
+    else
+#endif
+      for (int i = begin; i < end; i++) {
+        W.row(i) = primitive(U.row(i));
+        check(valid(W.row(i)), "state");
+      }
+  };
 #ifdef DISTRIBUTED
   auto local = [&](int k) {
     auto &f = faces[k];
@@ -21,7 +32,7 @@ void FlowSystem::prepare(bool secondOrder) {
 #ifdef AIR_FLOW
   if (air) stateWidth += 10;
 #endif
-  halo.exchange(
+  halo.begin(
       stateWidth,
       [&](int k, double *b) {
         int i = local(k);
@@ -38,7 +49,10 @@ void FlowSystem::prepare(bool secondOrder) {
           b[14] = a.sound;
         }
 #endif
-      },
+      }, Halo::Direction::Both);
+  // MPI reads packed buffers only. Owned thermochemistry needs no ghosts.
+  recover(0, owned);
+  halo.finish(stateWidth,
       [&](int k, double *b) {
         int j = ghost(k);
         U.row(j) = Map<Q>(b);
@@ -53,17 +67,11 @@ void FlowSystem::prepare(bool secondOrder) {
           a.sound = b[14];
         }
 #endif
-      });
+      }, Halo::Direction::Both);
+  recover(owned, N);
+#else
+  recover(0, N);
 #endif
-#ifdef AIR_FLOW
-  if (air)
-    air->prepare(W, U, owned);
-  else
-#endif
-    for (int i = 0; i < N; i++) {
-      W.row(i) = primitive(U.row(i));
-      check(valid(W.row(i)), "state");
-    }
   bool gradientsNeeded = secondOrder || P(8) || P(9);
 #ifdef AIR_FLOW
   if (air && air->transport) {
@@ -80,17 +88,70 @@ void FlowSystem::prepare(bool secondOrder) {
 #pragma omp parallel for if (N > 512)
     for (int i = 0; i < owned; i++)
       reconstruct(i, W, C, ls[i], adj[i], faces, raw[i], slope[i]);
+  }
+}
+
+void FlowSystem::computeFluxes(bool secondOrder, bool wallsOnly) {
+  auto evaluate = [&](bool interface) {
+    exception_ptr faceError;
+    int count = int(faces.size());
 #ifdef DISTRIBUTED
+    if (interface) count = int(halo.interfaceFaces.size());
+#endif
+#pragma omp parallel for if (N > 512)
+    for (int t = 0; t < count; ++t) {
+#ifdef DISTRIBUTED
+      auto &f = faces[interface ? halo.interfaceFaces[t] : t];
+#else
+      auto &f = faces[t];
+#endif
+      if (f.i >= owned || (f.j >= owned) != interface ||
+          (wallsOnly && f.bc != 4 && f.bc != 5))
+        continue;
+      f.reduced = false;
+      auto value = [&](int i) -> Q {
+        Q w = W.row(i);
+        if (secondOrder)
+          w += slope[i] * (f.x - C.block<1, 3>(i, 0).transpose());
+        return w;
+      };
+      Q l = value(f.i);
+      Q r = f.j >= 0 ? value(f.j) : exterior(f, l, far);
+#ifdef AIR_FLOW
+      if (air) {
+        try {
+          air->face(f, &f - faces.data(), l, r, U, C);
+          if (air->transport)
+            air->diffuse(f, &f - faces.data(), C, W, raw, P(10));
+        } catch (...) {
+#pragma omp critical
+          { faceError = current_exception(); }
+        }
+        continue;
+      }
+#endif
+      riemann(f, l, r, P(2));
+      if (P(8) || P(9))
+        viscous(f, W, C, raw, P(8), P(9), P(10), P(11));
+    }
+    if (faceError) rethrow_exception(faceError);
+  };
+#ifdef DISTRIBUTED
+  bool gradientsNeeded = secondOrder || P(8) || P(9);
+#ifdef AIR_FLOW
+  gradientsNeeded = gradientsNeeded || (air && air->transport);
+#endif
+  if (!wallsOnly && gradientsNeeded && !halo.neighbors.empty()) {
     int width = 30;
 #ifdef AIR_FLOW
     using TransportGrad = Matrix<double, 7, 3>;
     if (air && secondOrder) width += 30;
     if (air && air->transport) width += 21;
 #endif
-    halo.exchange(
+    halo.begin(
         width,
         [&](int k, double *b) {
-          int i = local(k);
+          int i = faces[k].j;  // Only the right owner sends gradients.
           Map<Grad> a(b), d(b + 15);
           a = raw[i];
           d = slope[i];
@@ -102,9 +163,12 @@ void FlowSystem::prepare(bool secondOrder) {
           if (air && air->transport)
             Map<TransportGrad>(b + width - 21) = air->gradients[i];
 #endif
-        },
+        }, Halo::Direction::Gradients);
+    // Local faces have two owned states or a physical boundary.
+    evaluate(false);
+    halo.finish(width,
         [&](int k, double *b) {
-          int j = ghost(k);
+          int j = faces[k].j;
           raw[j] = Map<Grad>(b);
           slope[j] = Map<Grad>(b + 15);
 #ifdef AIR_FLOW
@@ -116,52 +180,21 @@ void FlowSystem::prepare(bool secondOrder) {
             air->gradients[j] = Map<TransportGrad>(b + width - 21);
 #endif
         }, Halo::Direction::Gradients);
+  } else
 #endif
-  }
-}
-
-void FlowSystem::computeFluxes(bool secondOrder) {
-  exception_ptr faceError;
-#pragma omp parallel for if (N > 512)
-  for (auto &f : faces) {
-    f.reduced = false;
-    if (f.i >= owned)
-      continue;
-    auto value = [&](int i) -> Q {
-      Q w = W.row(i);
-      if (secondOrder)
-        w += slope[i] * (f.x - C.block<1, 3>(i, 0).transpose());
-      return w;
-    };
-    Q l = value(f.i);
-    Q r = f.j >= 0 ? value(f.j) : exterior(f, l, far);
-#ifdef AIR_FLOW
-    if (air) {
-      try {
-        air->face(f, &f - faces.data(), l, r, U, C);
-        if (air->transport)
-          air->diffuse(f, &f - faces.data(), C, W, raw, P(10));
-      } catch (...) {
-#pragma omp critical
-        { faceError = current_exception(); }
-      }
-      continue;
-    }
+    evaluate(false);
+#ifdef DISTRIBUTED
+  if (!wallsOnly && !halo.neighbors.empty()) evaluate(true);
 #endif
-    riemann(f, l, r, P(2));
-    if (P(8) || P(9))
-      viscous(f, W, C, raw, P(8), P(9), P(10), P(11));
-  }
-  if (faceError) rethrow_exception(faceError);
 }
 
 #ifdef DISTRIBUTED
-void FlowSystem::exchangeFluxes() {
+void FlowSystem::beginFluxes() {
   int fluxWidth = 6;
 #ifdef AIR_FLOW
   if (air) fluxWidth += 7;
 #endif
-  halo.exchange(
+  halo.begin(
       fluxWidth,
       [&](int k, double *b) {
         Map<Q> q(b);
@@ -174,7 +207,14 @@ void FlowSystem::exchangeFluxes() {
           b[12] = air->terms[k].speed;
         }
 #endif
-      },
+      }, Halo::Direction::Fluxes);
+}
+void FlowSystem::finishFluxes() {
+  int fluxWidth = 6;
+#ifdef AIR_FLOW
+  if (air) fluxWidth += 7;
+#endif
+  halo.finish(fluxWidth,
       [&](int k, double *b) {
         faces[k].f = Map<Q>(b);
         faces[k].speed = b[5];
@@ -190,12 +230,14 @@ void FlowSystem::exchangeFluxes() {
 #endif
 
 Q FlowSystem::assemble() {
+#ifdef DISTRIBUTED
+  beginFluxes();
+#endif
   Q budget = Q::Zero();
   for (auto &f : faces)
     if (f.j < 0)
       budget += f.a * f.f;
-#pragma omp parallel for if (N > 512)
-  for (int i = 0; i < owned; i++) {
+  auto accumulate = [&](int i) {
     Q res = Q::Zero();
     spec[i] = 0;
     for (int k : adj[i]) {
@@ -218,7 +260,17 @@ Q FlowSystem::assemble() {
           2 * mu / 3 * (2 * W(i, 2) / C(i, 1) - raw[i](1, 0) - raw[i](2, 1));
     res[2] -= (W(i, 4) - hoop) * C(i, 4);
     R.row(i) = res;
-  }
+  };
+#ifdef DISTRIBUTED
+#pragma omp parallel for if (N > 512)
+  for (int i : halo.readyCells) accumulate(i);
+  finishFluxes();
+#pragma omp parallel for if (halo.waitingCells.size() > 512)
+  for (int i : halo.waitingCells) accumulate(i);
+#else
+#pragma omp parallel for if (N > 512)
+  for (int i = 0; i < owned; ++i) accumulate(i);
+#endif
   return budget;
 }
 } // namespace hyperflow

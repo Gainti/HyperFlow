@@ -34,7 +34,10 @@ def regression(base):
     uniform=dict(mesh='grid.msh',geometry='planar',scale=1,model='perfect',
                  boundaries=dict(top='slip',bottom='slip',left='outlet',right='outlet'),
                  initial=[1,0,0,0,1],steps=20,cfl=1,steady_window=10)
-    stopped=solve(base,'uniform2',uniform,2)
+    stopped=solve(base,'uniform2',dict(uniform,residual_tolerance='1e-7'),2)
+    for rank in range(2):
+        with h5py.File(stopped/f'rank{rank}/input.h5') as h:
+            assert h['residual_tolerance'][0]==1e-7
     with h5py.File(stopped/'latest.h5') as ck:
         assert ck['state'][:,0].tolist()==[10,0]
     shock=dict(uniform,initial=[1,10,0,0,1],right=[.125,-10,0,0,.1],split=.001,

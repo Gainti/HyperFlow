@@ -1,6 +1,7 @@
 """Run with PYTHONPATH=python python3 tests/mpi/mpi_visualization.py runs/new-dir."""
 from pathlib import Path
 import sys
+import h5py
 import numpy as np
 import vtk
 from vtk.util.numpy_support import vtk_to_numpy
@@ -33,6 +34,10 @@ def compare(base):
     for ranks in (1,2):
         d=base/str(ranks)
         run('solve',case,d,ranks=ranks)
+        wall=np.genfromtxt(d/'wall.csv',delimiter=',',names=True)
+        with h5py.File(d/'input.h5') as h,h5py.File(d/'latest.h5') as ck:
+            owners=h['faces'][:][wall['face'].astype(int),0].astype(int)
+            np.testing.assert_array_equal(wall['p_cell_Pa'],ck['properties'][:][owners,2])
         assert not list(d.rglob('*.pvtu')) and not list(d.rglob('rank*.vtu'))
         assert not list(d.rglob('hf_snapshot_*'))
         assert len(list((d/'volume').glob('*.vtu')))==3

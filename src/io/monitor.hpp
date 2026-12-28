@@ -54,9 +54,10 @@ struct Monitor {
 // fresh history. Rank-local CSV values are not used as global criteria.
 struct SteadyCheck {
   int window;
+  double tolerance;
   VectorXd maxima = VectorXd::Zero(16);
   deque<Vector4d> samples;
-  explicit SteadyCheck(int w) : window(w) {}
+  SteadyCheck(int w, double tol) : window(w), tolerance(tol) {}
   bool converged(const Monitor &m, const Q &norms,
                  const Matrix<double, 11, 1> &extra, const Q &budget) {
     Matrix<double, 22, 1> sums;
@@ -74,7 +75,7 @@ struct SteadyCheck {
     if (samples.size() > size_t(window))
       samples.pop_front();
     for (int j = 0; j < 16; ++j)
-      if (sums[j] > 1.e-6 * (maxima[j] > 1.e-14 ? maxima[j] : 1.))
+      if (sums[j] > tolerance * (maxima[j] > 1.e-14 ? maxima[j] : 1.))
         return false;
     for (int j : {16, 17})
       if (2 * abs(sums[j]) > 1.e-5 * sums[j+2])

@@ -55,3 +55,33 @@ python3 tests/mpi/mpi_steady.py runs/mpi-steady-4 --bench
 ## 后续版本
 
 同判据计时使用壁面和连续限幅修正前的独立构建。修正后 build-release/flow_mpi 的 SHA256 为 9a6645ece96fb01770ab69bbfae933aba00735b4ced0904e399955a4dea19e63。再次运行 tests/mpi/mpi_air5.py runs/flux-mpi 和 tests/mpi/mpi_steady.py runs/flux-steady，均返回 0。
+
+## 2026-12-28 三维通信重叠短测
+
+基线 00cbee5，最终版为本节同提交源码。i7-10700K（8 物理核），MPICH，Release，每进程一个 OpenMP 线程，未指定绑核。使用[三维整球](../../engineering/sphere3d/README.md)已有 24576 单元、768 壁面，二阶 Air-5 双温、Park93-GDTk、Mutation++、300 K 等温壁、来流远场及下游外推、分区 LU-SGS。只把已有 input.h5 的 params[0] 改为 15，稳态窗口 200，达步数上限。两个版本复用完全相同的分区和初场，均运行 flow_mpi，1 进程用全域和空邻居表。内部计时取各 rank 最大值，包含最终写出和新版壁面重算，不含分区、初始化及汇合。
+
+|进程|基线各次秒数|最终版各次秒数|最终版中位数加速比|效率|
+|---:|---|---|---:|---:|
+|1|18.0171|18.1842|1.00|100%|
+|4|5.51616、5.82625、6.16216|5.46117、5.76754、5.62414|3.23|80.8%|
+|8|3.72643、3.82664、3.92873|3.70409、3.74284、3.75198|4.86|60.7%|
+
+4、8 进程中位耗时相对旧版分别下降 3.5%、2.2%，两版范围重叠，基线和最终版分批测量，单进程仅一次。不能确认持续提速。各 rank、各轮平均 MPI_Waitall 累计秒数按状态、梯度、通量顺序，4 进程为 0.0602、0.0586、0.0155，8 进程为 0.0680、0.0715、0.0301。仅包含点对点等待，不含打包、传输与计算重叠部分或全局归约。没有旧版等待计时，不能推断等待降幅。
+
+同进程数新旧版 history.csv 和 monitor.csv 字节一致，各 rank 的 latest.h5 全部数据集逐元素相等。单进程旧版壁面 p_cell_Pa 相对检查点压力最大偏差 10.90%，最终版全部进程配置均为零。此项只确认输出同步。未完成三维迭代收敛、网格收敛、实验或商软对比。下一步在多节点上按相同停止条件计时，分别测量化学、物性、隐式扫描与全局归约。
+
+本地复核使用已有 runs/review.gTV0/s{1,4,8}/rank*/input.h5。也可对[算例 YAML](../../engineering/sphere3d/case.yaml)的副本改为 15 步并保持网格绝对路径，用 python3 python/hf.py mesh 生成输入后按 python/hyperflow/runtime/distributed.py 的 split 划分多进程。每次测试使用独立目录，仅复制各 rank 的 input.h5。下例在仓库根目录执行，目标目录须尚不存在。
+
+```bash
+source scripts/setup/env.sh
+export OMP_NUM_THREADS=1
+binary=$PWD/build-release/flow_mpi
+p=8
+dest=runs/sphere-overlap-repeat
+mkdir "$dest" || exit 1
+for d in runs/review.gTV0/s$p/rank*; do
+  mkdir "$dest/${d##*/}"
+  cp "$d/input.h5" "$dest/${d##*/}/"
+done
+(cd "$dest" && mpirun -np "$p" "$binary" input.h5)
+```

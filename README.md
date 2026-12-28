@@ -55,7 +55,17 @@ python3 scripts/benchmark/bench.py runs/timing
 
 ## 输入与输出
 
-命令形式为 python3 python/hf.py 操作 配置 -o 目录。mesh 仅转换，check 加 C++ 闭合检查，solve 推进并写出，resume 加 --source 旧目录继续到配置的目标总步数，post 只从已存在的目录重建可视化，verify 运行 pytest，bench 在同一输入下重复三次内核。--ranks 支持完全气体及 Air-5 的显式、局部伪时间和分区 LU-SGS，需编译 DISTRIBUTED，Air-5 另需 AIR_PROBE。详见 [MPI 验证](cases/checks/mpi/README.md)。离线分区，进程只读局部场和尾部 ghost，接口由 owner 计算，点对点非阻塞传输后立即等待。分区文件分别写盘，结束后 Python 按全局 ID 汇合，每个输出步生成一个全域 VTU。中途退出若未汇合可调用 python/distributed.py 的 join，需所有分区检查点步数一致。各分区记录局部历史，正常结束后在输出根目录汇合全局历史和壁面数据。
+稳态算例可以在 YAML 中指定以下控制项。
+
+```yaml
+steps: 10000
+steady_window: 200
+residual_tolerance: 1.0e-4
+```
+
+`steps` 是目标总步数，省略时为 10000，允许覆盖。LU-SGS 和 local 的残差阈值默认 1e-4，历史配置若要沿用原阈值请显式写 1e-6。仅设置阈值时自动启用 200 步窗口。两个稳态选项都省略时保持固定步数，显式关闭可只设 `steady_window: 0`。自动停机还需满足守恒、漂移及 CFL 渐增条件，详见[模型说明](docs/model.md#稳态停机)。壁面输出与对应体场使用同一接受状态。
+
+命令形式为 python3 python/hf.py 操作 配置 -o 目录。mesh 仅转换，check 加 C++ 闭合检查，solve 推进并写出，resume 加 --source 旧目录继续到配置的目标总步数，post 只从已存在的目录重建可视化，verify 运行 pytest，bench 在同一输入下重复三次内核。--ranks 支持完全气体及 Air-5 的显式、局部伪时间和分区 LU-SGS，需编译 DISTRIBUTED，Air-5 另需 AIR_PROBE。详见 [MPI 验证](cases/checks/mpi/README.md)。离线分区，进程只读局部场和尾部 ghost，接口由 owner 计算，状态、梯度和通量传输分别与本地物性、非接口面计算和可用单元残差组装重叠，rank 目录的 halo.csv 记录等待秒数。分区文件分别写盘，结束后 Python 按全局 ID 汇合，每个输出步生成一个全域 VTU。中途退出若未汇合可调用 python/distributed.py 的 join，需所有分区检查点步数一致。各分区记录局部历史，正常结束后在输出根目录汇合全局历史和壁面数据。
 
 - YAML 的必填键和可选键在 [prepare](python/hyperflow/config/prepare.py) 中校验。mesh 相对于 YAML。geometry 为 planar、axisymmetric 或 3d，scale 是原坐标转米的乘数。initial 为 [kg/m³, m/s, m/s, m/s, Pa]，右状态 right 和切分坐标 split 成对使用。边界分区逐一映射 farfield、inlet、outlet、slip、axis、wall 或 adiabatic。wall 需要 wall_T，单位 K。lid 为上壁 x 速度。完美气体 mu、k 默认零。
 - model 选 perfect、air5-1T、air5-2T、air11-1T、air11-2T。空气需 chemistry 和 heavy_mass_fractions，可选 Tv_T 及 transport=mutation。Air-11 必填 ne_threshold，单位 m⁻³。配置 cases/basic/ion/case.yaml 是合成的两单元算例。指定测线的输出按单元常值采样，相邻采样点间线性插值，超阈值区间只计测线覆盖部分，端点标志表示仍高于阈值。

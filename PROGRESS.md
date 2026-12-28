@@ -6,6 +6,11 @@
 
 已完成[模块重构](docs/architecture.md)。完整 Release 通过 5/5 项 CTest、113 项 pytest，基础 Release 与 Sanitize 各通过 3/3 项 CTest。见[回归记录](cases/checks/regression/README.md)。
 
+### 2026-12-28 停机、壁面输出与并行更新
+
+- 程序功能已实现 YAML 步数与稳态残差控制、同一步壁面重算、三阶段 MPI 通信重叠和 LU 存储复用。Release 5/5 CTest、122 项 pytest 和三组 MPI 回归通过。近壁限制器和源项 Jacobian 尚未更改，候选方案见[技术文档](docs/model.md#近壁重构与化学隐式化的备选方案2026-12-28未启用)。
+- 算例验证完成[三维整球固定步数对照](cases/checks/mpi/README.md)，8 进程约 4.86 倍加速，壁面邻接压力与同一步检查点一致。仍需同等收敛精度的大网格、多节点测试与商软对照，M2、M4、M5 维持部分完成。
+
 ## 一、完成首版需要的阶段
 
 沿用 [任务清单](tasks.json) 的验收依赖。主线为 M0 → M1 → M2 → M3 → M4，M5 从 M2 分出。各阶段可提前开发，六个阶段目前均为部分完成。最终交付同时要求物理验证和并行性能达标。
@@ -38,7 +43,7 @@
 | M2 空间离散 | [定比热流动和输运](cases/checks/regression/README.md)含 HLLE/HLLC、二阶重构、黏性通量 | 核验特征边界、强激波奇偶解耦、平板及三维扇区 |
 | M3 物性与化学 | [模型](docs/model.md)支持 Air-5/11 单双温、Mutation++、[Park 速率核对](references/MECHANISMS.md)、零维反应与双极扩散 | 补激波后弛豫、弱电离及完全催化极限。复核 [Air-11 扩散测试](tests/unit/diffusion.cpp)中质量补偿后的通量符号，解释旧测试退出 5 的原因 |
 | M4 稳态与壁面 | [稳态求解](cases/checks/steady/README.md)支持定比热及 Air-5 默认 LU-SGS、可选 CFL 渐增与回退、联合停止；已修正非正交壁面梯度与中性扩散限制 | 对比不同启动与停止设置下的目标量，补局部稀薄效应诊断及模型适用性检查 |
-| M5 并行与续算 | [MPI 报告](cases/checks/mpi/README.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子重测性能 |
+| M5 并行与续算 | [MPI 报告](cases/checks/mpi/README.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子做多节点同精度计时 |
 
 ## 三、算例验证
 

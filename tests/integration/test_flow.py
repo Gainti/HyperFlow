@@ -133,7 +133,13 @@ def test_conduction(tmp_path):
         steps=1,k=.1,wall_T=300,scheme='lu-sgs',
         boundaries=dict(top='wall',bottom='wall',left='slip',right='slip')),d)
     q=np.loadtxt(d/'wall.csv',delimiter=',',skiprows=1)
-    np.testing.assert_allclose(q[:,2],8)
+    # The residual used the initial 310 K. Wall output uses the accepted state.
+    with h5py.File(d/'input.h5') as h:
+        owner=h['faces'][:][q[:,0].astype(int),0].astype(int)
+    u=state(d)[owner]
+    pressure=.4*(u[:,4]-.5*(u[:,1:4]**2).sum(axis=1)/u[:,0])
+    np.testing.assert_allclose(q[:,7],pressure,rtol=1e-13)
+    np.testing.assert_allclose(q[:,2],.1*(pressure/(287.05*u[:,0])-300)/.125,rtol=1e-12)
     reader=vtk.vtkXMLPolyDataReader()
     reader.SetFileName(str(d/'surface/wall_000001.vtp'))
     reader.Update()

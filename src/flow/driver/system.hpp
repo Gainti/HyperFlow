@@ -22,10 +22,11 @@ struct FlowSystem {
 #endif
 #ifdef DISTRIBUTED
   Halo &halo;
-  void exchangeFluxes();
+  void beginFluxes();
+  void finishFluxes();
 #endif
   void prepare(bool secondOrder);
-  void computeFluxes(bool secondOrder);
+  void computeFluxes(bool secondOrder, bool wallsOnly = false);
   Q assemble();
   void advance(Mat &trial, Mat &delta, bool implicit, bool localStep, bool physical,
                double relaxation, double cfl, double &dt, int &retries, int &fallback,

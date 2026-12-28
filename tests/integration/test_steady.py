@@ -64,3 +64,39 @@ def test_backoff_restart(tmp_path):
     run('solve',f,tmp_path/'full')
     run('resume',f,tmp_path/'resumed',tmp_path/'one')
     np.testing.assert_array_equal(state(tmp_path/'full'),state(tmp_path/'resumed'))
+
+
+@pytest.mark.parametrize('value',[0,-1,1,True,'.nan','inf','bad'])
+def test_invalid_tolerance(tmp_path,value):
+    with pytest.raises(ValueError):
+        run('mesh',case(tmp_path,residual_tolerance=value),tmp_path/'bad')
+
+
+def test_yaml_stopping(tmp_path):
+    import yaml
+    f=case(tmp_path,steady_window=4)
+    config=yaml.safe_load(f.read_text())
+    del config['steps']
+    f.write_text(yaml.safe_dump(config))
+    run('mesh',f,tmp_path/'defaults')
+    with h5py.File(tmp_path/'defaults/input.h5') as h:
+        assert h['params'][0]==10000 and h['residual_tolerance'][0]==1e-4
+    f=case(tmp_path,steps=8,residual_tolerance='1e-7')
+    run('solve',f,tmp_path/'limited')
+    result=evaluate(tmp_path/'limited')
+    assert result['residual_tolerance']==1e-7 and result['steps']==8
+    assert result['window']==200 and not result['debug_pass']
+
+
+def test_residual_threshold_changes_stop(tmp_path):
+    # The stationary contact diffuses under HLLE with zero net boundary flux.
+    steps=[]
+    for tol in ('1e-3','1e-7'):
+        d=tmp_path/tol
+        run('solve',case(tmp_path,initial=[1,0,0,0,1],right=[.125,0,0,0,1],
+            boundaries={'outside':'slip'},split=1,steps=500,cfl=1,
+            steady_window=2,residual_tolerance=tol),d)
+        result=evaluate(d)
+        assert result['debug_pass'] and max(result['residual'].values())<=float(tol)
+        steps.append(result['steps'])
+    assert steps[0]<steps[1]<500

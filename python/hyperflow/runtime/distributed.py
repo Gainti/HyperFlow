@@ -39,7 +39,7 @@ def split(dest,binary,p):
             with h5py.File(d/'input.h5','w') as part:
                 for key in ['schema','params','digest','far']:
                     part[key]=h[key][:]
-                for key in ('output_interval','air5_inversion_max_K','first_order_steps','air','park93','sgs_flux_jacobian','sgs_relaxation','sgs_mode_diffusion','sgs_cold_cfl','cfl_finish'):
+                for key in ('residual_tolerance','output_interval','air5_inversion_max_K','first_order_steps','air','park93','sgs_flux_jacobian','sgs_relaxation','sgs_mode_diffusion','sgs_cold_cfl','cfl_finish'):
                     if key in h:
                         part[key]=h[key][:]
                 for key,data in cell_data.items():

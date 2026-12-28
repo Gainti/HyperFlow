@@ -180,3 +180,11 @@ P6 按用途迁移脚本并保留兼容入口，新增架构文档、导入与�
 7ab627a 的完整与基础 Release 运行 ctest --test-dir build-full --output-on-failure 及相应 build-release 命令，退出 0，分别 5/5、3/3，见 runs/final.log。沙箱外 ctest --test-dir build-sanitize --output-on-failure 退出 0，3/3，见 runs/sanitize-final.log。pytest 总量比 P4 增加 3 项导入、外部目录 CLI 和脚本链接回归，未放宽检查。
 
 独立工作区取原主工作区 grid48 输入及网格复制至 runs/steady48，原 YAML SHA256 为 9b4951aecb1ed8a5376c53d493cac73b3197be81919478d0d62362dc4117d63b。分别设置 FLOW=$PWD/build-base/flow 和 $PWD/build-full/flow，单线程同时运行 python3 python/hf.py solve runs/steady48/case.yaml -o runs/steady48/<版>，随后 python3 python/stagnation.py 和 python3 python/diagnose.py 传入各自结果目录，版名为 base、full。两版均于 2218 步自动停止，退出 0，见 runs/steady48/{base,full}.log。python3 runs/steady-check.py 对比全部检查点字段和 CSV、JSON，退出 0，见 runs/steady48/compare.log。两次并发计时不用于性能结论。对照及限制见[报告](cases/checks/regression/README.md)。核对 tasks.json，M4、M5 阶段依赖与状态不变。
+
+### 2026-12-28 M2/M4/M5 停机控制、输出一致性和 MPI 等待
+
+基于 00cbee5，保留工作区已有 Nonaka、根文档等未提交修改。原 grid96 启动因 h5py 缺失中止，后改用已有三维整球 HDF5。资料与候选算法见 docs/model.md，本轮没有修改限制器、壁面离散或化学源项公式。新稳态输入默认残差 1e-4，旧 HDF5 沿用 1e-6。两单元静止接触间断分别设 1e-3 和 1e-7，在 37 和 92 步停止。修正壁面输出后 test_conduction 曾失败，旧测试取初始热流 8，实际更新后约 7.999997。改用检查点压力和温度独立核算，显式能量平衡用 monitor 的推进通量，未放宽容差。
+
+本地 source runs/control-1228/env.sh，FLOW 指向 build-release/flow，OMP_NUM_THREADS=1，PYTHONPATH 增加 /tmp/npy、/tmp/hftest1228。初次完整构建缺 /tmp/hfsun 退出 2，恢复 Ubuntu SUNDIALS 6.4.1 软件包后 cmake --build build-release -j2、ctest --test-dir build-release --output-on-failure、python3 -m pytest -q tests 退出 0，5/5 和 122 项通过，见 runs/control-1228/final{build,ctest,pytest}.log。沙箱内 MPICH 创建套接字失败退出 255，沙箱外依次运行 python3 tests/mpi/$t.py runs/control-1228/retest-$t（t 为 mpi_visualization、mpi_air5、mpi_steady），均退出 0，日志同路径加 .log。新增逐面压力断言后用 wall-sync 目录再跑 mpi_visualization，退出 0。
+
+三轮交换与本地计算重叠，初版 bash runs/control-1228/bench.sh 对照无稳定提速，进一步复用每个单元 LU 存储并统计等待。最终版固定分区 mpirun -np 1、4、8 的命令与数据见[短测](cases/checks/mpi/README.md)，均退出 0。runs/control-1228 下 times、finaltimes、old-*、final-* 保留各次结果，python3 check.py 退出 0，见 compare.log。tasks.json 依赖、验收阶段未变化。后续分解源项、物性和归约开销，另行验证边界模板和反应导数。

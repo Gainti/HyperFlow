@@ -26,7 +26,8 @@ def test_balance(tmp_path):
            scheme='explicit',mu=1,k=1000,wall_T=300,flux='hllc',
            boundaries=dict(top='wall',bottom='wall',left='slip',right='slip'))
     run('solve',f,d)
-    q=np.loadtxt(d/'wall.csv',delimiter=',',skiprows=1)
+    heat=np.genfromtxt(d/'monitor.csv',delimiter=',',names=True)['heat_W']
+    np.testing.assert_allclose(heat,2*1000*10/.05,rtol=1e-12)
     t=np.loadtxt(d/'history.csv',delimiter=',',skiprows=1)[1]
     loss=287.05*310/.4-state(d)[:,4].mean()
-    np.testing.assert_allclose(loss,t*(q[:,1]*q[:,2]).sum(),rtol=1e-9)
+    np.testing.assert_allclose(loss,t*heat,rtol=1e-9)
