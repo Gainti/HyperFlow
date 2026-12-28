@@ -55,6 +55,15 @@ python3 scripts/benchmark/bench.py runs/timing
 
 ## 输入与输出
 
+Air-5 双温 Park93-GDTk 稳态 LU-SGS 可启用[解析化学 Jacobian](docs/model.md#air-5-双温解析化学-jacobian)。串行和 MPI 均支持。省略时沿用 `finite-difference`，切换算法需新建算例，不能跨算法续算。见[导数验证与计时](cases/checks/performance/README.md#解析化学-jacobian)。
+
+```yaml
+model: air5-2T
+chemistry: park93-gdtk
+scheme: lu-sgs
+chemistry_jacobian: analytic
+```
+
 稳态算例可以在 YAML 中指定以下控制项。
 
 ```yaml

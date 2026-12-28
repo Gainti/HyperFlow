@@ -43,6 +43,11 @@ AirFlow::AirFlow(H5File &h, Mat &W, Mat &U, Q far, int nf)
     if (data(2) == 2)
       chemistry.push_back(make_unique<Park>(readData(h, "park93", 37), *mixtures.back(), two));
   }
+  if (h.nameExists("analytic_chemistry")) {
+    check(heavy==5 && two && data(2)==2 && readData(h,"params",1)(7)==1,
+          "analytic Jacobian requires Park93 Air-5 2T LU-SGS");
+    analytic = make_unique<ParkJacobian>(*mixture(), readData(h, "park93", 37));
+  }
   for (int j = 0; j < heavy + offset; j++)
     molecularWeight[j] = mixture()->speciesMw(j);
 

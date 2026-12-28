@@ -6,9 +6,14 @@
 
 已完成[模块重构](docs/architecture.md)。完整 Release 通过 5/5 项 CTest、113 项 pytest，基础 Release 与 Sanitize 各通过 3/3 项 CTest。见[回归记录](cases/checks/regression/README.md)。
 
+### 2026-12-28 Air-5 双温解析化学 Jacobian
+
+- 程序功能已实现可选的 [Park93 解析线性化](docs/model.md#air-5-双温解析化学-jacobian)，保留差分默认值。Release 5/5 CTest 和 125 项 pytest 通过。后续复核更多温区及高 CFL 下的正性回退。
+- 算例验证详见[两种 Jacobian 对照](cases/checks/performance/README.md#解析化学-jacobian)。轴对称通道同一容差均在 341 步停止，解析版中位耗时约为差分的 37.5%。三维 MPI 仅测启动期，尚缺同精度收敛对照。M3、M4、M5 保持部分完成。
+
 ### 2026-12-28 停机、壁面输出与并行更新
 
-- 程序功能已实现 YAML 步数与稳态残差控制、同一步壁面重算、三阶段 MPI 通信重叠和 LU 存储复用。Release 5/5 CTest、122 项 pytest 和三组 MPI 回归通过。近壁限制器和源项 Jacobian 尚未更改，候选方案见[技术文档](docs/model.md#近壁重构与化学隐式化的备选方案2026-12-28未启用)。
+- 程序功能已实现 YAML 步数与稳态残差控制、同一步壁面重算、三阶段 MPI 通信重叠和 LU 存储复用。Release 5/5 CTest、122 项 pytest 和三组 MPI 回归通过。该次提交未更改近壁限制器和源项 Jacobian，候选方案见[技术文档](docs/model.md#近壁重构与化学隐式化的备选方案2026-12-28未启用)。
 - 算例验证完成[三维整球固定步数对照](cases/checks/mpi/README.md)，8 进程约 4.86 倍加速，壁面邻接压力与同一步检查点一致。仍需同等收敛精度的大网格、多节点测试与商软对照，M2、M4、M5 维持部分完成。
 
 ## 一、完成首版需要的阶段

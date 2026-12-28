@@ -11,6 +11,8 @@ add_executable(diffusion_check unit/diffusion.cpp ../src/physics/transport/ambip
 target_link_libraries(diffusion_check PRIVATE Eigen3::Eigen)
 add_test(NAME diffusion COMMAND diffusion_check)
 if(AIR_PROBE)
+  add_executable(park_jacobian_check unit/park_jacobian.cpp)
+  target_link_libraries(park_jacobian_check PRIVATE hf_air)
   add_executable(park_balance unit/park_balance.cpp)
   target_link_libraries(park_balance PRIVATE mutation++::mutation++ Eigen3::Eigen)
 endif()

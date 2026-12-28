@@ -129,3 +129,17 @@ def test_park_forward_sources():
                  8.4e6*np.exp(-19450/8000)*2,
                  6.4e11/8000*np.exp(-38400/8000)*6]
         np.testing.assert_allclose(values,rates[int(k)]*nu[int(k)],rtol=1e-11,atol=1e-12)
+
+
+def test_analytic_park_jacobian(tmp_path):
+    opts=dict(model='air5-2T',chemistry='park93-gdtk',scheme='lu-sgs',
+              chemistry_jacobian='analytic',heavy_mass_fractions={'N2':.767,'O2':.233},
+              initial=[.1,3200,0,0,130000],Tv_T=.8,steps=5,sgs_flux_jacobian=True)
+    run('solve',case(tmp_path,**opts),tmp_path/'analytic')
+    path=tmp_path/'analytic/input.h5'
+    subprocess.run([binary.parent/'park_jacobian_check',path],check=True)
+    opts['chemistry_jacobian']='finite-difference'
+    run('solve',case(tmp_path,**opts),tmp_path/'fd')
+    with h5py.File(tmp_path/'analytic/latest.h5') as a,h5py.File(tmp_path/'fd/latest.h5') as b:
+        np.testing.assert_allclose(a['U'][:],b['U'][:],rtol=1e-6,atol=1e-12)
+        np.testing.assert_allclose(a['partial'][:],b['partial'][:],rtol=1e-5,atol=1e-12)

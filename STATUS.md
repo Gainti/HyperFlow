@@ -188,3 +188,9 @@ P6 按用途迁移脚本并保留兼容入口，新增架构文档、导入与�
 本地 source runs/control-1228/env.sh，FLOW 指向 build-release/flow，OMP_NUM_THREADS=1，PYTHONPATH 增加 /tmp/npy、/tmp/hftest1228。初次完整构建缺 /tmp/hfsun 退出 2，恢复 Ubuntu SUNDIALS 6.4.1 软件包后 cmake --build build-release -j2、ctest --test-dir build-release --output-on-failure、python3 -m pytest -q tests 退出 0，5/5 和 122 项通过，见 runs/control-1228/final{build,ctest,pytest}.log。沙箱内 MPICH 创建套接字失败退出 255，沙箱外依次运行 python3 tests/mpi/$t.py runs/control-1228/retest-$t（t 为 mpi_visualization、mpi_air5、mpi_steady），均退出 0，日志同路径加 .log。新增逐面压力断言后用 wall-sync 目录再跑 mpi_visualization，退出 0。
 
 三轮交换与本地计算重叠，初版 bash runs/control-1228/bench.sh 对照无稳定提速，进一步复用每个单元 LU 存储并统计等待。最终版固定分区 mpirun -np 1、4、8 的命令与数据见[短测](cases/checks/mpi/README.md)，均退出 0。runs/control-1228 下 times、finaltimes、old-*、final-* 保留各次结果，python3 check.py 退出 0，见 compare.log。tasks.json 依赖、验收阶段未变化。后续分解源项、物性和归约开销，另行验证边界模板和反应导数。
+
+### 2026-12-28 M3/M4/M5 Air-5 双温解析化学 Jacobian
+
+基于 c786d33，保留现有未提交 Nonaka 算例及根文档改动。仅对稳态 Park93-GDTk Air-5 双温开放 chemistry_jacobian=analytic，保留 finite-difference 基线。初版直接用连续热容与 Gibbs–Helmholtz 关系，逐列测试首项误差 1.61e-4，退出 1。核对本地 Mutation++ 的 RrhoDB.cpp、MillikanWhite.cpp 和 OmegaVT.cpp，改用分段插值实际导数和相同弛豫参数。零浓度二阶单侧差分取总密度的 1e-5 时截断误差 1.29e-5，退出 1。将该扰动减至 1e-6 后误差 1.29e-7，保持判定阈值不变。另加 300 K 冷态和氮氧守恒检查。日志均在 runs/analytic-1228/，见 unit.log、unit2.log、unit4.log。
+
+source runs/control-1228/env.sh 后 FLOW=$PWD/build-release/flow、OMP_NUM_THREADS=1。cmake --build build-release -j2、ctest --test-dir build-release --output-on-failure、python3 -m pytest -q tests 均退出 0，5/5 与 125 项通过，无跳过，见 finalbuild.log、ctest.log、pytest.log。python3 scripts/benchmark/park_jacobian.py runs/analytic-1228/steady、沙箱外 python3 runs/analytic-1228/sphere.py 与 python3 runs/analytic-1228/compare.py 均退出 0，见 steady.log、sphere.log、compare.log。compare.log 的通道为初次单轮，正式三轮采用 steady.log。结果及命令见[报告](cases/checks/performance/README.md#解析化学-jacobian)。核对 tasks.json，未改变阶段和依赖。下一步验证三维收敛解及痕量回退影响。

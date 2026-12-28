@@ -3,7 +3,7 @@ target_include_directories(hf_headers INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 if(AIR_PROBE)
   add_library(hf_air STATIC
-    physics/transport/ambipolar.cpp
+    physics/transport/ambipolar.cpp physics/chemistry/park_jacobian.cpp
     flow/air/state.cpp flow/air/transport.cpp flow/air/residual.cpp
     flow/air/implicit.cpp flow/air/checkpoint.cpp)
   target_link_libraries(hf_air PUBLIC hf_headers mutation++::mutation++ hdf5_serial_cpp

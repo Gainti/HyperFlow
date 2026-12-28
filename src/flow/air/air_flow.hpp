@@ -2,6 +2,7 @@
 #include "io/hdf5.hpp"
 #include "numerics/reconstruction/gradient.hpp"
 #include "physics/chemistry/park.hpp"
+#include "physics/chemistry/park_jacobian.hpp"
 #include "physics/transport/neutral_diffusion.hpp"
 #include "physics/transport/ambipolar.hpp"
 #include <omp.h>
@@ -51,6 +52,7 @@ struct AirFlow {
   // Mutation++ and transfer models cache the current thermodynamic state.
   vector<unique_ptr<Mutation::Mixture>> mixtures;
   vector<unique_ptr<Park>> chemistry;
+  unique_ptr<ParkJacobian> analytic;
   Mutation::Mixture *mixture() { return mixtures[omp_get_thread_num()].get(); }
   vector<Props> state, next;
   vector<ExtraFlux> terms;

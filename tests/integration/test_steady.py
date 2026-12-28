@@ -100,3 +100,9 @@ def test_residual_threshold_changes_stop(tmp_path):
         assert result['debug_pass'] and max(result['residual'].values())<=float(tol)
         steps.append(result['steps'])
     assert steps[0]<steps[1]<500
+
+
+@pytest.mark.parametrize('method',['analytic','unsupported'])
+def test_invalid_chemistry_jacobian(tmp_path,method):
+    with pytest.raises(ValueError,match='chemistry_jacobian'):
+        run('mesh',case(tmp_path,chemistry_jacobian=method),tmp_path/'bad')

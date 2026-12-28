@@ -19,7 +19,13 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
   for (int i = 0; i < N; i++) {
     block.setZero();
     block.diagonal().setConstant(spec[i] * (1 / cellCfl(i,U(i,0),cfl) + .5));
-    if (reference)
+    if (analytic) {
+      const auto &s = state[i];
+      auto jac = analytic->evaluate(*mixture(), s.rho.head<5>(),
+          U.block<1,3>(i,1).transpose()/U(i,0), s.T, s.Tv, source[i].head<5>());
+      block.topRows<6>() -= C(i,3)*jac.topRows<6>();
+      if (fluxJac) dp.row(i) = jac.row(6);
+    } else if (reference)
       for (int j = 0; j < n; j++) {
         // Air-5 rates depend on momentum only through internal energy.
         if (!offset && j >= n - 4 && j < n - 1)
@@ -50,11 +56,11 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
         if (two)
           block(heavy, j) -= C(i, 3) * derivative[10];
       }
-    if (reference && !offset)
+    if (!analytic && reference && !offset)
       for (int d = 0; d < 3; ++d)
         block.col(n-4+d).head(n-4) =
             (-U(i,1+d)/U(i,0)) * block.col(n-1).head(n-4);
-    if (fluxJac)
+    if (!analytic && fluxJac)
       dp.block<1,3>(i,n-4) = -dp(i,n-1)*U.block<1,3>(i,1)/U(i,0);
     diagonal[i].compute(block);
   }

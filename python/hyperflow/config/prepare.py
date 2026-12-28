@@ -11,7 +11,7 @@ def prepare(file, dest, cmd, source=None):
     c = yaml.safe_load(file.read_text())
     c.setdefault('steps',10000)
     mandatory = {'model','geometry','mesh','scale','boundaries','steps','cfl','initial'}
-    extra = {'residual_tolerance','output_interval','cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
+    extra = {'chemistry_jacobian','residual_tolerance','output_interval','cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
     if c.get('model')!='perfect':
         extra.update(['air5_inversion_max_K','wall_gamma','species_diffusion','chemistry','heavy_mass_fractions','Tv_T','ne_threshold','transport'])
     require(mandatory<=c.keys()<=mandatory|extra,'unknown or missing option')
@@ -62,6 +62,11 @@ def prepare(file, dest, cmd, source=None):
     if c['model']!='perfect':
         require(not any(c.get(k) for k in ['lid','mu','k'])
                 and c.get('flux','hlle')=='hlle','air requires HLLE and model transport')
+    jac = c.get('chemistry_jacobian','finite-difference')
+    require(jac in ('finite-difference','analytic') and
+            (jac!='analytic' or (scheme=='lu-sgs' and c['model']=='air5-2T'
+                                 and c.get('chemistry')=='park93-gdtk')),
+            'analytic chemistry_jacobian requires LU-SGS and Park93 Air-5 2T')
     flux_jac = c.get('sgs_flux_jacobian',False)
     require(type(flux_jac)==bool and (not flux_jac or
             (scheme=='lu-sgs' and c['model']=='air5-2T' and c['chemistry']=='park93-gdtk')),
@@ -101,6 +106,8 @@ def prepare(file, dest, cmd, source=None):
     # Distinguish implicit and legacy explicit inputs even when scheme is omitted.
     if scheme != 'explicit':
         config['scheme'] = scheme
+    if jac=='finite-difference':
+        config.pop('chemistry_jacobian',None)
     digest.update(json.dumps(config,sort_keys=True).encode())
     with h5py.File(dest/'input.h5','w') as h:
         if output:
@@ -146,6 +153,8 @@ def prepare(file, dest, cmd, source=None):
             h['sgs_cold_cfl']=np.array([cold])
         if mode_diff:
             h['sgs_mode_diffusion']=np.array([1.])
+        if jac=='analytic':
+            h['analytic_chemistry']=np.array([1.])
         if flux_jac:
             h['sgs_flux_jacobian']=np.array([1.])
         h['initial']=w
