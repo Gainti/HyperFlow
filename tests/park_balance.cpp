@@ -4,11 +4,10 @@
 #include <mutation++.h>
 using namespace Eigen;
 using namespace std;
-using Mat = Matrix<double, Dynamic, Dynamic, RowMajor>;
-void check(bool ok, string msg) {
-  if (!ok) throw runtime_error(msg);
-}
-#include "park.hpp"
+#include "physics/chemistry/park.hpp"
+using hyperflow::Park;
+using hyperflow::Mat;
+using hyperflow::check;
 
 int main(int argc, char **argv) {
   Mat rates(5,37);

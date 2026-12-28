@@ -1,13 +1,25 @@
 add_library(hf_headers INTERFACE)
 target_include_directories(hf_headers INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}")
 
+if(AIR_PROBE)
+  add_library(hf_air STATIC
+    physics/transport/ambipolar.cpp
+    flow/air/state.cpp flow/air/transport.cpp flow/air/residual.cpp
+    flow/air/implicit.cpp flow/air/checkpoint.cpp)
+  target_link_libraries(hf_air PUBLIC hf_headers mutation++::mutation++ hdf5_serial_cpp
+                        PkgConfig::H5 Eigen3::Eigen OpenMP::OpenMP_CXX)
+  if(SANITIZE)
+    target_compile_options(hf_air PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(hf_air INTERFACE -fsanitize=address,undefined)
+  endif()
+endif()
+
 function(hf_flow_library target)
   add_library(${target} STATIC flow/driver/run.cpp)
   target_link_libraries(${target} PUBLIC hf_headers hdf5_serial_cpp PkgConfig::H5 Eigen3::Eigen OpenMP::OpenMP_CXX)
   if(AIR_PROBE)
     target_compile_definitions(${target} PUBLIC AIR_FLOW)
-    target_link_libraries(${target} PUBLIC mutation++::mutation++)
-    target_sources(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ambipolar.cpp")
+    target_link_libraries(${target} PUBLIC hf_air)
   endif()
 endfunction()
 

@@ -1,6 +1,6 @@
 #include "ambipolar.hpp"
 #include <stdexcept>
-namespace diffusion {
+namespace hyperflow::diffusion {
 // First approximation, no thermal diffusion ratios. Unknowns are X_i V_i,
 // avoiding division by the mole fractions of trace species.
 Species stefanMaxwell(const Data &a, const Data &b, const Species &mw,
@@ -62,4 +62,4 @@ Species stefanMaxwell(const Data &a, const Data &b, const Species &mw,
     throw std::runtime_error("diffusion constraint");
   return mass;
 }
-} // namespace diffusion
+} // namespace hyperflow::diffusion

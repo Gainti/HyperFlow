@@ -1,4 +1,5 @@
-#include "neutral_diffusion.hpp"
+#include "physics/transport/neutral_diffusion.hpp"
+namespace diffusion = hyperflow::diffusion;
 #include <cmath>
 int main() {
   using diffusion::boundedNeutralFlux;

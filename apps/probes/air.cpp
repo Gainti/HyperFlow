@@ -6,7 +6,8 @@
 #include <vector>
 using namespace std;
 using namespace Mutation;
-#include "inversion.hpp"
+#include "physics/thermodynamics/inversion.hpp"
+using namespace hyperflow;
 int main() {
   cout.precision(15);
   cout << "species,modes,T,Tv,P,ne,ion_fraction,mu,a,k0,k1\n";

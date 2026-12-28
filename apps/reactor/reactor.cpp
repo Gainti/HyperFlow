@@ -9,12 +9,10 @@
 using namespace Mutation;
 using namespace std;
 using namespace Eigen;
-using Mat = Matrix<double, Dynamic, Dynamic, RowMajor>;
-void check(bool ok, string msg) {
-  if (!ok)
-    throw runtime_error(msg);
-}
-#include "park.hpp"
+#include "physics/chemistry/park.hpp"
+using hyperflow::Park;
+using hyperflow::Mat;
+using hyperflow::check;
 using Y = Eigen::Matrix<double, 6, 1>;
 void ok(int flag) {
   if (flag < 0)

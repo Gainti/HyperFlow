@@ -148,3 +148,7 @@ P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTes
 ## 2026-12-28 M4/M5 · refactor: extract core infrastructure and finite-volume primitives
 
 P2 拆分网格、面通量、重构、并行通信和输出，入口仅调用 run。补齐 runs/sun 内 SUNDIALS 6.4.1，cmake --build build-full -j5 退出 0，见 runs/p2.log。
+
+## 2026-12-28 M4/M5 · refactor: separate air physics and equation coupling
+
+P3 独立热力学、反应与扩散，拆分 AirFlow。cmake --build build-full -j6 与 ctest --test-dir build-full --output-on-failure 退出 0，5/5，见 runs/p3.log。

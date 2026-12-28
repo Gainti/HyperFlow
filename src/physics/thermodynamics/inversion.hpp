@@ -1,5 +1,14 @@
 #pragma once
-void ensure(bool ok) {
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace hyperflow {
+using std::min;
+using std::max;
+using std::abs;
+using std::runtime_error;
+inline void ensure(bool ok) {
   if (!ok)
     throw runtime_error("invalid air property");
 }
@@ -24,3 +33,4 @@ template <class F> double invert(F value, double target, double hi = 20000, doub
   }
   throw runtime_error("temperature inversion");
 }
+} // namespace hyperflow

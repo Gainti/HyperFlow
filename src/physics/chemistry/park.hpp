@@ -1,8 +1,11 @@
 #pragma once
+#include "core/types.hpp"
+#include <memory>
 #include <mutation++.h>
 #include <AutoRegistration.h>
 #include <TransferModel.h>
 
+namespace hyperflow {
 class Park {
   using S = Matrix<double, 11, 1>;
   using Transfer = Mutation::Transfer::TransferModel;
@@ -75,3 +78,4 @@ public:
     return mode;
   }
 };
+} // namespace hyperflow

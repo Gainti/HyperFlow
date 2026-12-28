@@ -1,4 +1,5 @@
-#include "ambipolar.hpp"
+#include "physics/transport/ambipolar.hpp"
+namespace diffusion = hyperflow::diffusion;
 #include <cmath>
 #include <iostream>
 using namespace diffusion;

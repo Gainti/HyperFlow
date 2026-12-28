@@ -1,6 +1,6 @@
 #pragma once
 #include <Eigen/Dense>
-namespace diffusion {
+namespace hyperflow::diffusion {
 using Species = Eigen::Matrix<double, 11, 1>;
 using Pairs = Eigen::Matrix<double, 11, 11>;
 struct Data {
@@ -52,4 +52,4 @@ inline bool limit(Species &J, const Species &molecularWeight, const Species &yl,
   }
   return changed;
 }
-} // namespace diffusion
+} // namespace hyperflow::diffusion

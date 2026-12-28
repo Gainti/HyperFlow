@@ -15,12 +15,8 @@
 #include "numerics/flux/riemann.hpp"
 #include "numerics/flux/viscous.hpp"
 #include "time/implicit/sweep.hpp"
-using namespace hyperflow;
-using namespace std;
-using namespace Eigen;
-using namespace H5;
 #ifdef AIR_FLOW
-#include "air_flow.hpp"
+#include "flow/air/air_flow.hpp"
 #endif
 
 namespace hyperflow {
