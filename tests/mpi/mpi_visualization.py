@@ -1,12 +1,12 @@
-"""Run with PYTHONPATH=python python3 tests/mpi_visualization.py runs/new-dir."""
+"""Run with PYTHONPATH=python python3 tests/mpi/mpi_visualization.py runs/new-dir."""
 from pathlib import Path
 import sys
 import numpy as np
 import vtk
 from vtk.util.numpy_support import vtk_to_numpy
 import yaml
-from channel import channel
-from hf import run
+from hyperflow.mesh.channel import channel
+from hyperflow.runtime.runner import run
 
 
 def read(path):

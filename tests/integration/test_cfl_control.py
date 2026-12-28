@@ -2,7 +2,7 @@
 import h5py
 import numpy as np
 import pytest
-from hf import run
+from hyperflow.runtime.runner import run
 from test_flow import case, state
 
 

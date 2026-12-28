@@ -18,9 +18,9 @@ cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DDISTRIBUTED=ON -DAIR_PR
 cmake --build build-release -j2 --target flow_mpi flow partition
 export FLOW=$PWD/build-release/flow
 export OMP_NUM_THREADS=1
-python3 tests/mpi_air5.py runs/mpi-a5-5
-python3 tests/mpi_steady.py runs/mpi-steady-3
-python3 tests/mpi_steady.py runs/mpi-steady-4 --bench
+python3 tests/mpi/mpi_air5.py runs/mpi-a5-5
+python3 tests/mpi/mpi_steady.py runs/mpi-steady-3
+python3 tests/mpi/mpi_steady.py runs/mpi-steady-4 --bench
 ```
 
 - 24×8 通道，CFL 0.2，12 步。显式与局部伪时间各自的串行和 2 进程保守量、组分及物性完全相同。隐式两进程第 6 步重启与连续计算完全相同。2→4 重分区的首个残差与原分区在同一状态下一致，检查相对容差 1e-10、绝对容差 1e-12。完全气体默认隐式 2 进程均匀流第 10 步同步停机。开启 cfl_backoff 后，完全气体对撞流两进程首步 CFL 上限从 10 降至 0.625，续算至第 5 步的状态和上限与连续计算完全一致。Air-5 两进程续算和 2→4 重分区的 cfl_cap 传递均通过。
@@ -40,7 +40,7 @@ python3 tests/mpi_steady.py runs/mpi-steady-4 --bench
 
 ## 相同稳态判据下的总成本
 
-沿用上面的构建和环境设置，运行 `python3 tests/mpi_cost.py runs/mpi-cost-1`。48×40 轴对称通道共 1920 单元，长度 4.8 mm，半径 4 mm，初始右半段密度 0.09 kg/m³、轴向速度 3100 m/s、压力 110000 Pa。入口、双温反应、壁温和输运同前，CFL 1.2，每 250 步写检查点。各进程数从同一初场独立计算，在线自动停机后用全局日志复核。归一化残差要求不超过 1e-6，质量与能量不平衡不超过 1e-5，最近 100 步监测量漂移不超过 1e-4。总耗时从写入 YAML 开始，含网格转换、分区、启动、迭代、检查点、合并和 VTK 输出，排除初始网格生成及事后误差分析。每种进程数各测一次。
+沿用上面的构建和环境设置，运行 `python3 tests/mpi/mpi_cost.py runs/mpi-cost-1`。48×40 轴对称通道共 1920 单元，长度 4.8 mm，半径 4 mm，初始右半段密度 0.09 kg/m³、轴向速度 3100 m/s、压力 110000 Pa。入口、双温反应、壁温和输运同前，CFL 1.2，每 250 步写检查点。各进程数从同一初场独立计算，在线自动停机后用全局日志复核。归一化残差要求不超过 1e-6，质量与能量不平衡不超过 1e-5，最近 100 步监测量漂移不超过 1e-4。总耗时从写入 YAML 开始，含网格转换、分区、启动、迭代、检查点、合并和 VTK 输出，排除初始网格生成及事后误差分析。每种进程数各测一次。
 
 场差为各分量相对于串行结果的 L1 范数比，再取该组分量间最大值。壁面误差为总热流逐面相对差的最大值。不同分区会改变隐式更新路径，以下比较各自首次满足停机要求的解。自动判据仅检查迭代收敛，未证明网格独立性。
 
@@ -54,4 +54,4 @@ python3 tests/mpi_steady.py runs/mpi-steady-4 --bench
 
 ## 后续版本
 
-同判据计时使用壁面和连续限幅修正前的独立构建。修正后 build-release/flow_mpi 的 SHA256 为 9a6645ece96fb01770ab69bbfae933aba00735b4ced0904e399955a4dea19e63。再次运行 tests/mpi_air5.py runs/flux-mpi 和 tests/mpi_steady.py runs/flux-steady，均返回 0。
+同判据计时使用壁面和连续限幅修正前的独立构建。修正后 build-release/flow_mpi 的 SHA256 为 9a6645ece96fb01770ab69bbfae933aba00735b4ced0904e399955a4dea19e63。再次运行 tests/mpi/mpi_air5.py runs/flux-mpi 和 tests/mpi/mpi_steady.py runs/flux-steady，均返回 0。

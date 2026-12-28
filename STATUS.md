@@ -156,3 +156,7 @@ P3 独立热力学、反应与扩散，拆分 AirFlow。cmake --build build-full
 ## 2026-12-28 M4/M5 · refactor: modularize flow solver
 
 P4 分离空间残差、边界、推进、CFL 与物理时间层。cmake --build build-full -j6 与 CTest 5/5 通过，见 runs/p4.log。
+
+## 2026-12-28 M4/M5 · refactor: organize Python package and test suites
+
+P5 提取 hyperflow 包，保留旧入口，分层测试。build-full CTest 5/5，MPI 启动在沙箱受限后外部复跑通过，见 runs/p5.log、runs/mpi2.log。

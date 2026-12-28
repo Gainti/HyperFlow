@@ -7,7 +7,7 @@ HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有
 | 目录 | 内容 |
 | --- | --- |
 | [cases](cases/README.md) | 按算例归档输入、网格、参考数据、计算结果和报告 |
-| [apps](apps/) · [src](src/) · [python](python/) | C++ 入口与计算库、Python 运行入口与前后处理 |
+| [apps](apps/) · [src](src/) · [python](python/hyperflow/) | C++ 入口与计算库、Python 运行入口与前后处理 |
 | [physics](src/physics/) · [air](src/flow/air/) | 物性、反应与扩散模型及其流动耦合 |
 | [flow](src/flow/driver/) · [numerics](src/numerics/) · [time](src/time/) | 求解调度、空间离散、时间推进 |
 | [tests](tests/) · [scripts](scripts/) | 自动化测试、构建、批量计算及绘图 |
@@ -86,4 +86,4 @@ bash scripts/nonaka.sh runs/nonaka-new --grid 48 --cfl 1 2 5 --steps 2000
 python3 scripts/nonaka.py runs/nonaka-new --output runs/nonaka-new-report
 ```
 
-[时间离散说明](docs/model.md#隐式二阶物理时间) · [时间加密测试](tests/test_bdf2.py)
+[时间离散说明](docs/model.md#隐式二阶物理时间) · [时间加密测试](tests/integration/test_bdf2.py)

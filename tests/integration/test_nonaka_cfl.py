@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 import yaml
 
-import hf
-from sphere import sphere
+import hyperflow.runtime.runner as hf
+from hyperflow.mesh.sphere import sphere
 
 sys.path.insert(0,str(hf.root/'scripts'))
 from nonaka import reference

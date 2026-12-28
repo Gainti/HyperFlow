@@ -1,6 +1,6 @@
-from hf import *
-from distributed import split,join
-from channel import channel
+from hyperflow.runtime.runner import *
+from hyperflow.runtime.distributed import split,join
+from hyperflow.mesh.channel import channel
 import sys
 
 base=Path(sys.argv[1]).resolve()

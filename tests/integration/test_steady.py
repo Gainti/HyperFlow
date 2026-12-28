@@ -2,9 +2,9 @@
 import h5py
 import numpy as np
 import pytest
-from hf import run
+from hyperflow.runtime.runner import run
 from test_flow import case, state
-from diagnose import evaluate
+from hyperflow.post.diagnose import evaluate
 
 
 @pytest.mark.parametrize('model', ['perfect','air5-1T','air5-2T','air11-1T','air11-2T'])

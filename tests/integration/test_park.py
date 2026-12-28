@@ -1,7 +1,7 @@
-from hf import *
+from hyperflow.runtime.runner import *
 import pytest
 from test_flow import case
-import park
+import hyperflow.physics.park as park
 
 pytestmark=pytest.mark.skipif('GDTK_RATES' not in os.environ or not (binary.parent/'air_probe').exists(),
                               reason='needs optional GDTk source and Mutation++')
@@ -20,7 +20,7 @@ def test_park_data():
 @pytest.mark.parametrize('model',['air5-1T','air5-2T','air11-1T','air11-2T'])
 @pytest.mark.parametrize('geom',['planar','axisymmetric','3d'])
 def test_park_flow(tmp_path,model,geom):
-    from channel import channel
+    from hyperflow.mesh.channel import channel
     mesh=tmp_path/'grid.msh'
     channel(mesh,2,2)
     bc=dict(top='slip',bottom='axis' if geom=='axisymmetric' else 'slip',left='outlet',right='outlet')
@@ -50,7 +50,7 @@ def test_park_integrators():
     assert len(result.splitlines())==9
 
 def test_ion_line(tmp_path):
-    from profiles import profile
+    from hyperflow.post.profiles import profile
     d=tmp_path/'ion'
     run('solve',root/'cases/basic/ion/case.yaml',d)
     r=profile(d,[0.,.5,0.],[1.,0.,0.],1.99,101)
@@ -83,7 +83,7 @@ def test_steady_air(tmp_path,scheme):
         assert h['properties'][0,0]<6000
 
 def test_trace_implicit(tmp_path):
-    from sphere import sphere
+    from hyperflow.mesh.sphere import sphere
     sphere(tmp_path/'input',6,8)
     f=tmp_path/'input/case.yaml'
     c=yaml.safe_load(f.read_text())

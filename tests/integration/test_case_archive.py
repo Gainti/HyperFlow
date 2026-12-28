@@ -5,7 +5,7 @@ import re
 
 import yaml
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 cases = root/'cases'
 
 

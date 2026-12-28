@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 import pytest
-from hf import binary
+from hyperflow.runtime.runner import binary
 
 def side(s):
     tokens=re.findall(r'(\d*)(e-|N2\+?|O2\+?|NO\+?|N\+?|O\+?|M)(?:\+|$)',s)

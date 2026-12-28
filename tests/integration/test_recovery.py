@@ -1,5 +1,5 @@
 from test_flow import case,state
-from hf import *
+from hyperflow.runtime.runner import *
 import pytest
 import time
 import signal

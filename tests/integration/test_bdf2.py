@@ -4,7 +4,7 @@ import subprocess
 import h5py
 import numpy as np
 import yaml
-from hf import binary, prepare, root
+from hyperflow.runtime.runner import binary, prepare, root
 
 
 def test_bdf2_time_order(tmp_path):

@@ -6,8 +6,8 @@ from time import perf_counter
 
 import h5py
 import numpy as np
-from channel import channel
-from diagnose import evaluate
+from hyperflow.mesh.channel import channel
+from hyperflow.post.diagnose import evaluate
 from mpi_air5 import solve
 
 

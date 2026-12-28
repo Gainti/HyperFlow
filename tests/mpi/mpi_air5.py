@@ -4,8 +4,8 @@ import sys
 import h5py
 import numpy as np
 import yaml
-from channel import channel
-from hf import run
+from hyperflow.mesh.channel import channel
+from hyperflow.runtime.runner import run
 
 
 def solve(base, label, cfg, ranks, restart=None):

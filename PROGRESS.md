@@ -21,22 +21,22 @@
 
 ## 二、程序功能
 
-2026-12-28 串行和 MPI 已统一为每步一个全域 VTU，支持独立输出间隔、壁面 VTP、PVD 序列和 Markdown 索引。见[字段定义](docs/model.md#可视化输出)、[串并行对照](tests/mpi_visualization.py)。全域汇合仍受单机内存限制，M1、M5 保持部分完成。
+2026-12-28 串行和 MPI 已统一为每步一个全域 VTU，支持独立输出间隔、壁面 VTP、PVD 序列和 Markdown 索引。见[字段定义](docs/model.md#可视化输出)、[串并行对照](tests/mpi/mpi_visualization.py)。全域汇合仍受单机内存限制，M1、M5 保持部分完成。
 
 2026-12-28 增加连续编号单区 CFF 多面体、分阶段空间精度和可选 Air-5 平动反演区间。真实网格几何检查、翘曲单元均匀流和重启测试通过。本机 Release CTest 5/5，含 pytest 110 项。尚未覆盖一般非凸、自交或多区域网格。
 
 2026-12-27 新增 LU-SGS 伪时间 CFL 控制、可选 Air-5 邻块通量线性化、模式扩散谱半径及松弛试验，见[方法](docs/model.md#lu-sgs-稳态-cfl-试验)。build-nc 回归 4/4、pytest 108 通过，缺 REACTOR 跳过 1 项，双进程重启与 1/2/4 进程标准通道通过。仍须检验工程网格上的稳定性与迭代成本。
 
-串行定比热及 Air-5 双温已实现[固定步长 BDF2](docs/model.md#隐式二阶物理时间)。[时间加密测试](tests/test_bdf2.py)观测阶约 2。未支持该格式的 MPI 及双层重启。本轮 Air-5 构建 CTest 4/4，pytest 89 项通过，1 项因未启用 REACTOR 跳过。
+串行定比热及 Air-5 双温已实现[固定步长 BDF2](docs/model.md#隐式二阶物理时间)。[时间加密测试](tests/integration/test_bdf2.py)观测阶约 2。未支持该格式的 MPI 及双层重启。本轮 Air-5 构建 CTest 4/4，pytest 89 项通过，1 项因未启用 REACTOR 跳过。
 
-[目录回归](tests/test_case_archive.py)检查配置引用的网格、文档链接和任务证据路径。算例迁移未修改离散方法和停止判据。
+[目录回归](tests/integration/test_case_archive.py)检查配置引用的网格、文档链接和任务证据路径。算例迁移未修改离散方法和停止判据。
 
 | 模块 | 已实现及证据 | 待完成或复核 |
 | --- | --- | --- |
 | M0 构建 | [依赖清单](dependencies.yaml)、[构建与测试脚本](scripts/verify.sh)、历史 sanitizer 记录 | 根目录布局下重测可选模块与 sanitizer，生成与交付版本匹配的源码摘要 |
 | M1 前后处理 | [两单元输入](cases/basic/two/case.yaml)、Fluent ASCII 和自制 CFF 子集，平面、轴对称、三维几何，HDF5 与 VTK 读回 | 补真实 Fluent CFF、一般多面体、错误编号与翻面拒绝测试 |
 | M2 空间离散 | [定比热流动和输运](cases/checks/regression/README.md)含 HLLE/HLLC、二阶重构、黏性通量 | 核验特征边界、强激波奇偶解耦、平板及三维扇区 |
-| M3 物性与化学 | [模型](docs/model.md)支持 Air-5/11 单双温、Mutation++、[Park 速率核对](references/MECHANISMS.md)、零维反应与双极扩散 | 补激波后弛豫、弱电离及完全催化极限。复核 [Air-11 扩散测试](tests/diffusion.cpp)中质量补偿后的通量符号，解释旧测试退出 5 的原因 |
+| M3 物性与化学 | [模型](docs/model.md)支持 Air-5/11 单双温、Mutation++、[Park 速率核对](references/MECHANISMS.md)、零维反应与双极扩散 | 补激波后弛豫、弱电离及完全催化极限。复核 [Air-11 扩散测试](tests/unit/diffusion.cpp)中质量补偿后的通量符号，解释旧测试退出 5 的原因 |
 | M4 稳态与壁面 | [稳态求解](cases/checks/steady/README.md)支持定比热及 Air-5 默认 LU-SGS、可选 CFL 渐增与回退、联合停止；已修正非正交壁面梯度与中性扩散限制 | 对比不同启动与停止设置下的目标量，补局部稀薄效应诊断及模型适用性检查 |
 | M5 并行与续算 | [MPI 报告](cases/checks/mpi/README.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子重测性能 |
 
@@ -62,10 +62,12 @@
 
 逐次命令、失败原因、修正过程及恢复位置见 [STATUS.md](STATUS.md)。阶段或验收结论变化时更新本页。
 
-- 2026-12-28 · P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。
+- 2026-12-28 · P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/integration/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。
 
 - 2026-12-28 · P2 拆分网格、面通量、重构、并行通信和输出，入口仅调用 run。补齐 runs/sun 内 SUNDIALS 6.4.1，cmake --build build-full -j5 退出 0，见 runs/p2.log。
 
 - 2026-12-28 · P3 独立热力学、反应与扩散，拆分 AirFlow。cmake --build build-full -j6 与 ctest --test-dir build-full --output-on-failure 退出 0，5/5，见 runs/p3.log。
 
 - 2026-12-28 · P4 分离空间残差、边界、推进、CFL 与物理时间层。cmake --build build-full -j6 与 CTest 5/5 通过，见 runs/p4.log。
+
+- 2026-12-28 · P5 提取 hyperflow 包，保留旧入口，分层测试。build-full CTest 5/5，MPI 启动在沙箱受限后外部复跑通过，见 runs/p5.log、runs/mpi2.log。

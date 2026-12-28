@@ -65,7 +65,7 @@
           "artifact": "cases/checks/regression/results/properties.csv"
         },
         {
-          "cmd": "python3 -m pytest -q -s tests/test_park.py -k integrators",
+          "cmd": "python3 -m pytest -q -s tests/integration/test_park.py -k integrators",
           "exit": 0,
           "artifact": "cases/checks/regression/results/reactor-park.log"
         }
@@ -80,7 +80,7 @@
       "status": "partial",
       "checks": [
         {
-          "cmd": "python -m pytest -qs tests/test_bdf2.py",
+          "cmd": "python -m pytest -qs tests/integration/test_bdf2.py",
           "exit": 0,
           "artifact": "runs/nonaka-implicit/targeted.log"
         },

@@ -1,6 +1,6 @@
 from test_flow import case,state
-from channel import channel
-from hf import *
+from hyperflow.mesh.channel import channel
+from hyperflow.runtime.runner import *
 
 
 def test_couette(tmp_path):

@@ -1,32 +1,6 @@
-"""Offline debug thresholds only. Requires one continuous serial run."""
-import numpy as np
-import json
-from pathlib import Path
-
-
-def evaluate(d,window=200):
-    hist=np.genfromtxt(d/'history.csv',delimiter=',',names=True,ndmin=1)
-    m=np.genfromtxt(d/'monitor.csv',delimiter=',',names=True,ndmin=1)
-    if len(hist)!=len(m) or not np.array_equal(hist['step'],m['step']):
-        raise ValueError('incomplete history')
-    def relative(x):
-        peak=np.max(np.abs(x))
-        return float(abs(x[-1])/peak) if peak>1e-14 else float(abs(x[-1]))
-    residual={k:relative(hist[k]) for k in ('rho','mx','my','mz','E')}
-    residual.update({k:relative(m[k]) for k in m.dtype.names if k.startswith('extra')})
-    drift={}
-    for k in ('heat_W','peak_W_m2','force_x_N','peak_ne'):
-        last=m[k][-window:]
-        drift[k]=float(np.ptp(last)/max(np.max(abs(last)),1e-14))
-    budgets={k:float(m[k][-1]) for k in ('mass_relative','energy_relative')}
-    passed=bool(len(m)>=window and max(drift.values())<=1e-4 and max(residual.values())<=1e-6
-                and max(budgets.values())<=1e-5)
-    result=dict(steps=int(hist['step'][-1]),window=window,drift=drift,budget=budgets,
-                residual=residual,retries=int(hist['retries'].sum()),debug_pass=passed)
-    (d/'diagnostic.json').write_text(json.dumps(result,indent=2))
-    return result
-
-
-if __name__=='__main__':
-    import sys
-    print(evaluate(Path(sys.argv[1])))
+"""Compatibility entry point for hyperflow.post.diagnose."""
+if __name__ == "__main__":
+    from runpy import run_module
+    run_module("hyperflow.post.diagnose", run_name="__main__")
+else:
+    from hyperflow.post.diagnose import *

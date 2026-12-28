@@ -1,8 +1,8 @@
 """A uniform gas sees the same wall-normal temperature jump on sheared cells."""
 import numpy as np
 import pytest
-from channel import channel
-from hf import binary, run
+from hyperflow.mesh.channel import channel
+from hyperflow.runtime.runner import binary, run
 from test_flow import case
 
 

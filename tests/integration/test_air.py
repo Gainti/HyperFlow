@@ -1,7 +1,7 @@
 from test_flow import case
-from hf import *
-from channel import channel
-from mixtures import intervals
+from hyperflow.runtime.runner import *
+from hyperflow.mesh.channel import channel
+from hyperflow.physics.mixtures import intervals
 import pytest
 
 def test_profile():
@@ -60,8 +60,8 @@ def test_air_source(tmp_path):
 @air
 @pytest.mark.parametrize('order',[1,2])
 def test_forebody_trace(tmp_path,order):
-    from sphere import sphere
-    from stagnation import extract
+    from hyperflow.mesh.sphere import sphere
+    from hyperflow.post.stagnation import extract
     sphere(tmp_path/'input',12,16,100 if order==2 else None)
     f=tmp_path/'input/case.yaml'
     c=yaml.safe_load(f.read_text())
@@ -77,7 +77,7 @@ def test_forebody_trace(tmp_path,order):
 
 
 def test_radial_layers():
-    from sphere import radii
+    from hyperflow.mesh.sphere import radii
     r = radii(16,50)
     assert len(r)==17 and r[0]==.012 and r[-1]==.007
     widths = -np.diff(r)

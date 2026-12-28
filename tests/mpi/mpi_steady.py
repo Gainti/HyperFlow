@@ -1,9 +1,9 @@
 """Compare converged serial/MPI reacting channel and fixed-work timing."""
 import sys
 from pathlib import Path
-from channel import channel
+from hyperflow.mesh.channel import channel
 from mpi_air5 import solve, compare
-from diagnose import evaluate
+from hyperflow.post.diagnose import evaluate
 import numpy as np
 
 

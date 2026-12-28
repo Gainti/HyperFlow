@@ -21,7 +21,7 @@
 | [均匀反应气体](basic/air/README.md) | Air-5 双温 | [配置](basic/air/case.yaml) |
 | [压力跳变与电子密度](basic/ion/README.md) | Air-11 双温 | [配置](basic/ion/case.yaml) |
 
-四个基础测试共用[网格](basic/meshes/)。接触间断、热传导、光滑流场和楔形等测试由 [test_flow.py](../tests/test_flow.py) 动态生成。
+四个基础测试共用[网格](basic/meshes/)。接触间断、热传导、光滑流场和楔形等测试由 [test_flow.py](../tests/integration/test_flow.py) 动态生成。
 
 ## 运行
 
@@ -29,7 +29,7 @@
 
 ```bash
 python3 python/hf.py solve cases/verification/sod/case.yaml -o runs/sod
-python3 -m pytest -q tests/test_flow.py::test_sod
+python3 -m pytest -q tests/integration/test_flow.py::test_sod
 python3 python/hf.py solve cases/engineering/nonaka/grid48/case.yaml -o runs/nonaka-grid48
 ```
 

@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 from mpi_air5 import compare, solve
-from sphere import sphere
+from hyperflow.mesh.sphere import sphere
 
 if __name__=='__main__':
     base = Path(sys.argv[1]).resolve()

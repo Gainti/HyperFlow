@@ -1,4 +1,4 @@
-from hf import *
+from hyperflow.runtime.runner import *
 import pytest
 import vtk
 from vtk.util.numpy_support import vtk_to_numpy
@@ -54,7 +54,7 @@ def test_exchange(tmp_path):
     run('resume',f,tmp_path/'fallback',tmp_path/'restart')
     np.testing.assert_array_equal(state(tmp_path/'fallback'),state(tmp_path/'full'))
 
-from channel import channel
+from hyperflow.mesh.channel import channel
 
 def test_cube(tmp_path):
     d=tmp_path/'cube'
@@ -150,7 +150,7 @@ def test_smooth(tmp_path,geometry):
         if geometry=='axisymmetric':
             bc['bottom']='axis'
         if geometry=='3d':
-            from extrude import extrude
+            from hyperflow.mesh.extrude import extrude
             target=tmp_path/f'prisms{n}.msh'
             extrude(mesh,target,1.)
             mesh=target
@@ -185,7 +185,7 @@ def test_output_series(tmp_path):
 
 
 def test_wedge(tmp_path):
-    from extrude import extrude
+    from hyperflow.mesh.extrude import extrude
     mesh=tmp_path/'2.msh'
     target=tmp_path/'3.msh'
     channel(mesh,2,2)
