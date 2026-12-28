@@ -1,6 +1,6 @@
 # HyperFlow 与主流高超声速 CFD 求解器的对比
 
-> 2026-12-28 · M5 部署进展。已完成 [Python 虚拟环境和基础部署](../README.md#构建) 的本机回归。下一步在独立 Ubuntu 主机上从零构建反应流模块并对比 MPI 结果。
+> 2026-12-28 · M5 部署进展。已完成 [Python 虚拟环境和基础部署](../README.md#构建) 的本机回归。基础 CI 采用相同的虚拟环境清单。下一步在独立 Ubuntu 主机上从零构建反应流模块并对比 MPI 结果。
 
 结合你目前的代码、物理模型、Nonaka 算例结果，以及 Fluent、STAR-CCM+、Eilmer、SU2-NEMO、hy2Foam 的公开资料，我认为：
 

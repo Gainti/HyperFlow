@@ -221,3 +221,7 @@ source runs/control-1228/env.sh 后 FLOW=$PWD/build-release/flow、OMP_NUM_THREA
 - `python3 -m venv .venv`、`.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt`、pip check 通过，安装日志 runs/venv-install.log。
 - 激活 .venv 后执行 `cmake -S . -B build-deploy -DCMAKE_BUILD_TYPE=Release && cmake --build build-deploy -j4 && ctest --test-dir build-deploy --output-on-failure`，退出 0，3/3，pytest 77 通过、50 跳过。日志 build-deploy/Testing/Temporary/LastTest.log。执行 `FLOW=$PWD/build-deploy/flow python python/hf.py solve cases/basic/two/case.yaml -o runs/venv-two`，退出 0，运行 10 步。
 - 现有完整版先使用 /tmp/hf-mutation/data 和 /tmp/hf-audit，随后将两者复制至 runs/mutation-data 和 runs/rates 并核对两份速率文件哈希。重新执行 `source scripts/setup/env.sh && ctest --test-dir build-release --output-on-failure`，两次退出 0，5/5，pytest 127 通过，14 条警告。日志 runs/venv-full.log、runs/venv-full-local.log。现有 C++ 构建仍引用临时外部库，跨机从零部署与 MPI 算例待验。
+
+### 2026-12-28 · M5 自动部署检查
+
+f8bcda8 推送后 [Actions](https://github.com/Gainti/HyperFlow/actions/runs/52323652283) 失败。原工作流单独维护系统包列表，未使用本地验证的 requirements.txt。改为先创建 .venv、检查依赖，再按 README 加载环境并执行 Release 和 Sanitize。两个任务独立运行以保留失败证据，未改变数值判据。尚未确认上次失败根因，复验以新工作流为准。

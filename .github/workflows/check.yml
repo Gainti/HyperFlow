@@ -9,9 +9,21 @@ jobs:
   tests:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         preset: [release, sanitize]
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y libeigen3-dev libhdf5-dev python3-vtk9 python3-h5py python3-pytest python3-yaml
-      - run: PATH=/usr/bin:$PATH bash scripts/verify.sh ${{ matrix.preset }}
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev libhdf5-dev python3-venv
+      - name: Create project environment
+        run: |
+          /usr/bin/python3 -m venv .venv
+          .venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+          .venv/bin/python -m pip check
+      - name: Build and test
+        run: |
+          source scripts/setup/env.sh
+          bash scripts/verify.sh ${{ matrix.preset }}

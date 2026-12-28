@@ -7,6 +7,8 @@
 
 ### 2026-12-28 部署验证
 
+- GitHub Actions 已切换到项目虚拟环境。远端运行结果见 [Actions](https://github.com/Gainti/HyperFlow/actions)。
+
 - 程序功能已支持项目 .venv 和相对路径加载。基础版 CTest 3/3，现有完整版 5/5，后者 pytest 127 通过。待在新机器复验含 MPI 的全新安装。
 - 算例验证完成 two 的 10 步运行检查。此次同步 [Nonaka 既有报告](cases/engineering/nonaka/README.md)，未重新进行网格或实验验证。
 **当前处于 M4 的 Air-5 耦合验证阶段，M5 已开展本地并行测试。** 从网格输入到流场、壁面输出和重启的流程已贯通。当前可用于研究和回归。壁面热流和电子密度仍缺网格收敛证据，实验不确定度缺失，[实验验收标准](references/acceptance.yaml)尚未冻结。

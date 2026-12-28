@@ -37,6 +37,7 @@ python -c 'import sys, h5py, pytest, vtk, yaml, numpy, scipy, matplotlib; print(
 最后一行应显示项目下的 `.venv/bin/python`。以后**每次打开新终端**，在仓库根目录运行 `source scripts/setup/env.sh`。在 VS Code 中执行 “Python: Select Interpreter”，选择 `.venv/bin/python`。CTest 通过当前终端的 PATH 调用 python3，也需要先激活环境。
 
 [requirements.txt](requirements.txt) 固定直接依赖版本，含后处理和测试工具。升级代码后若清单有变化，重新执行安装与检查。不要复制其他机器的虚拟环境或构建缓存。原来手动设置过 PYTHONPATH 的用户，请先移除指向旧 Python 包的路径。
+GitHub Actions 在 Ubuntu 24.04 使用同一清单，分别运行 Release 和 Sanitize 基础回归。
 
 ### 2. 编译基础版并运行第一个算例
 
