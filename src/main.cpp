@@ -220,8 +220,9 @@ int main(int argc, char **argv) try {
       check(cflCap > 0 && cflCap <= P(1), "CFL checkpoint");
     }
   }
-  auto writeWall = [&]() {
-    ofstream wall("wall.csv");
+  auto writeWall = [&](const string &path = "wall.csv") {
+    ofstream wall(path);
+    wall.exceptions(ios::failbit | ios::badbit);
     wall.precision(17);
     wall << "face,area,q_total_W_m2,normal_momentum_Pa,q_tr,q_v,q_diff,p_cell_Pa,"
             "x,y,z,traction_x_Pa,traction_y_Pa,traction_z_Pa\n";
@@ -234,7 +235,7 @@ int main(int argc, char **argv) try {
              << "," << f.x[2] << "," << f.f[1] << "," << f.f[2] << "," << f.f[3] << "\n";
     }
   };
-  auto checkpoint = [&]() {
+  auto checkpoint = [&](const string &snapshot = "") {
     Mat state(2, 1);
     state << step, time;
     {
@@ -257,6 +258,11 @@ int main(int argc, char **argv) try {
     {
       H5File test("new.h5", H5F_ACC_RDONLY);
       check(readData(test, "U", 5) == U.topRows(owned), "checkpoint");
+    }
+    // Visualization snapshots never rotate the two restart slots.
+    if (!snapshot.empty()) {
+      filesystem::rename("new.h5", snapshot);
+      return;
     }
     if (filesystem::exists("latest.h5"))
       filesystem::rename("latest.h5", "previous.h5");
@@ -299,6 +305,8 @@ int main(int argc, char **argv) try {
 #endif
   check(bdf || !(implicit || localStep) || !P(4), "pseudo-time is not physical time");
   auto start = chrono::steady_clock::now();
+  const int outputInterval = h.nameExists("output_interval")
+      ? int(readData(h,"output_interval",1)(0)) : 0;
   // Use the absolute checkpoint step to avoid repeating startup on restart.
   const int startup = h.nameExists("first_order_steps")
       ? int(readData(h,"first_order_steps",1)(0)) : 0;
@@ -754,6 +762,11 @@ int main(int argc, char **argv) try {
         << count_if(faces.begin(), faces.end(),
                     [](const Face &f) { return f.reduced; }) << "," << cfl << "," << traceFallback << "," << minCfl << "," << maxCfl
         << "\n";
+    if (outputInterval > 0 && step > 0 && step < P(0) && step % outputInterval == 0) {
+      string base = "hf_snapshot_" + to_string(step);
+      writeWall(base + ".csv");
+      checkpoint(base + ".h5");
+    }
     if (startup && step % 5 == 0) { log.flush(); monitor.out.flush(); }
     if (P(5) > 0 && step % int(P(5)) == 0) {
       log.flush();

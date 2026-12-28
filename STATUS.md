@@ -131,3 +131,12 @@ python3 -m pytest -q tests/test_cff_poly.py tests/test_steady.py tests/test_flow
 从工作区打包本次所需源码，独立配置 Release，AIR_PROBE、DISTRIBUTED 打开，REACTOR 关闭，构建 flow、flow_mpi、partition 退出 0，见 runs/star70-01/bundle-build.log。包内 python3 cases/engineering/starShip/server.py ../redistribute --source checkpoint-200 --ranks 32 --stop 400 --prepare-only 成功。runs/star70-01/verify_handoff.py 验证 16 份结果和 32 份续算输入，退出 0，见 handoff.log。检查点有限且组分非负，末步局部修正回退 61596 单元，质量及总能量残差在本段峰值。未收敛，服务器二阶切换待验证。恢复命令见[部署说明](cases/engineering/starShip/SERVER.md)。本机任务已结束。
 
 服务器移交包 runs/star70-01/HyperFlow-StarShip-70km-60deg-step200.tar.gz 已解压复核，57 项 SHA-256 均通过，见 archive-check.log。重绘后 python3 -m pytest -q tests/test_case_archive.py 通过 3 项。
+
+## 2026-12-28 M1/M5 全域可视化和多步输出
+
+基于 cd34a78 加工作区原有根目录迁移、测试与稳态改动。取消汇合后再次拆分的 PVTU 路径，用独立 output_interval 暂存并逐步转换体场与壁面。HDF5 保留守恒量，按已接受状态额外计算启用的输运系数。见[字段说明](docs/model.md#可视化输出)。任务清单 M1/M5 保持 partial。
+
+- source scripts/env.sh 后追加 PYTHONPATH=/tmp/npy:/tmp/hf-bdf-testlib:$PYTHONPATH，默认 FLOW 指向 build-release/flow。首次缺 pytest、h5py，补路径后 python3 -m pytest -q tests/test_flow.py tests/test_air.py 退出 0，38 通过。cmake --build build-release -j2 因缺 cvode/cvode.h 退出 2，日志 /tmp/hf-visual-build.log。cmake --build build-release --target flow flow_mpi -j2 退出 0，日志 /tmp/hf-vis-release-flow.log。
+- cmake --build build-nc -j2 和 ctest --test-dir build-nc --output-on-failure 均退出 0，4/4 通过，pytest 109 通过，REACTOR 未启用跳过 1。日志 /tmp/hf-vis-nc-build.log、/tmp/hf-vis-ctest.log 和 build-nc/Testing/Temporary/LastTest.log。
+- 首次 MPI 受沙箱套接字限制，启动器退出 255，测试脚本退出 1。沙箱外 FLOW=$PWD/build-nc/flow python3 tests/mpi_visualization.py runs/vis-global-final 退出 0。Air-5 双温轴对称 24×8，1 和 2 进程，第 2、4、6 步每帧 26 个体场和 14 个壁面数组逐值相同，见 runs/vis-global-final/2/report/README.md。
+- 复制 runs/star70-01/main 的全域 input.h5、latest.h5、wall.csv、history.csv、monitor.csv 至新目录。python3 python/hf.py post -o runs/vis-star200 及 VTK 读回退出 0，日志 /tmp/hf-vis-star.log，索引 runs/vis-star200/report/README.md。第 200 步 547036 个单元编号和速度、5169 个壁面热流逐值一致。原 16 进程旧检查点缺输运系数。未重跑星舰或重新判定收敛，下一步测量更大网格汇合内存和临时磁盘开销。

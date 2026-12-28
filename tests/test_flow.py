@@ -25,7 +25,12 @@ def test_uniform(tmp_path):
     assert grid.GetNumberOfCells()==2 and grid.GetCell(0).GetNumberOfPoints()==4
     data=grid.GetCellData()
     np.testing.assert_array_equal(vtk_to_numpy(data.GetArray('cell_id')),[10,11])
-    np.testing.assert_allclose(vtk_to_numpy(data.GetArray('U')),[[1,120,0,0,260512.5]]*2,atol=1e-10,rtol=1e-12)
+    assert not data.HasArray('U')
+    np.testing.assert_allclose(vtk_to_numpy(data.GetVectors()),[[120,0,0]]*2,atol=1e-10)
+    for key,value in [('density',1),('pressure',101325),('T',101325/287.05),
+                      ('Mach',120/np.sqrt(1.4*101325))]:
+        np.testing.assert_allclose(vtk_to_numpy(data.GetArray(key)),value,rtol=1e-12)
+    np.testing.assert_allclose(state(d),[[1,120,0,0,260512.5]]*2,atol=1e-10,rtol=1e-12)
 
 @pytest.mark.parametrize('bad',['2 5 a b','5 2 a f'])
 def test_invalid(tmp_path,bad):
@@ -124,6 +129,12 @@ def test_conduction(tmp_path):
         boundaries=dict(top='wall',bottom='wall',left='slip',right='slip')),d)
     q=np.loadtxt(d/'wall.csv',delimiter=',',skiprows=1)
     np.testing.assert_allclose(q[:,2],8)
+    reader=vtk.vtkXMLPolyDataReader()
+    reader.SetFileName(str(d/'surface/wall_000001.vtp'))
+    reader.Update()
+    data=reader.GetOutput().GetCellData()
+    np.testing.assert_allclose(vtk_to_numpy(data.GetArray('q_total_W_m2')),q[:,2])
+    np.testing.assert_allclose(vtk_to_numpy(data.GetArray('shear_Pa')),0,atol=1e-10)
     assert state(d)[:,4].mean()<287.05*310/.4
 
 @pytest.mark.parametrize('geometry',['planar','axisymmetric','3d'])
@@ -159,22 +170,19 @@ def test_smooth(tmp_path,geometry):
     print('smooth interior L1',errors,order)
     assert min(order)>=1.8
 
-def test_pvtu(tmp_path):
-    from distributed import parallel_vtk
-    d=tmp_path/'pieces'
-    run('solve',case(tmp_path),d)
-    for i in range(2):
-        rank=d/f'rank{i}'
-        rank.mkdir()
-        with h5py.File(rank/'input.h5','w') as h:
-            h['owned']=[1]
-            h['cell_id']=[i+10]
-    parallel_vtk(d,2)
-    reader=vtk.vtkXMLPUnstructuredGridReader()
-    reader.SetFileName(str(d/'field.pvtu'))
-    reader.Update()
-    assert reader.GetOutput().GetNumberOfCells()==2
-    np.testing.assert_array_equal(vtk_to_numpy(reader.GetOutput().GetCellData().GetArray('cell_id')),[10,11])
+def test_output_series(tmp_path):
+    import xml.etree.ElementTree as ET
+    d=tmp_path/'series'
+    run('solve',case(tmp_path,output_interval=4,interval=3),d)
+    post(d)
+    frames=ET.parse(d/'volume/field.pvd').findall('.//DataSet')
+    assert [x.get('timestep') for x in frames]==['4','8','10']
+    assert [x.get('file') for x in frames]==[f'field_{k:06}.vtu' for k in (4,8,10)]
+    assert not list(d.glob('hf_snapshot_*'))
+    with h5py.File(d/'checkpoints/previous.h5') as ck:
+        assert ck['state'][0,0]==9
+    assert (d/'history/history.csv').samefile(d/'history.csv')
+
 
 def test_wedge(tmp_path):
     from extrude import extrude

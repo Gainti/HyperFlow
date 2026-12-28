@@ -35,6 +35,19 @@ def test_frozen(tmp_path,model,geom):
         np.testing.assert_allclose(ck['properties'][:,2],120000,rtol=1e-9)
         np.testing.assert_allclose(ck['U'][:,1],12,rtol=1e-9)
         assert (ck['properties'][0,3]>0)==('11' in model)
+        import vtk
+        from vtk.util.numpy_support import vtk_to_numpy
+        reader=vtk.vtkXMLUnstructuredGridReader()
+        reader.SetFileName(str(d/'volume/field_000003.vtu'))
+        reader.Update()
+        data=reader.GetOutput().GetCellData()
+        assert not data.HasArray('U')
+        assert bool(data.HasArray('Y_e'))==('11' in model)
+        fractions=[vtk_to_numpy(data.GetArray(i)) for i in range(data.GetNumberOfArrays())
+                   if data.GetArrayName(i).startswith('Y_')]
+        np.testing.assert_allclose(sum(fractions),1,rtol=1e-12)
+        np.testing.assert_allclose(vtk_to_numpy(data.GetArray('Mach')),
+                                   120/ck['frozen_sound'][:].ravel(),rtol=1e-9)
 
 @air
 def test_air_source(tmp_path):

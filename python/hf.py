@@ -18,7 +18,7 @@ binary = Path(os.getenv('FLOW',root/'build-release/flow')).resolve()
 def prepare(file, dest, cmd, source=None):
     c = yaml.safe_load(file.read_text())
     mandatory = {'model','geometry','mesh','scale','boundaries','steps','cfl','initial'}
-    extra = {'cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
+    extra = {'output_interval','cff_polyhedra','first_order_steps','warmup_steps','right','split','flux','end_time','interval','order','scheme','cfl_ramp_steps','sgs_flux_jacobian','sgs_mode_diffusion','sgs_cold_cfl','sgs_relaxation','cfl_finish_step','cfl_finish','cfl_start','cfl_adaptive','cfl_backoff','steady_window','mu','k','wall_T','lid'}
     if c.get('model')!='perfect':
         extra.update(['air5_inversion_max_K','wall_gamma','species_diffusion','chemistry','heavy_mass_fractions','Tv_T','ne_threshold','transport'])
     require(mandatory<=c.keys()<=mandatory|extra,'unknown or missing option')
@@ -89,6 +89,8 @@ def prepare(file, dest, cmd, source=None):
                     (not c.get('wall_gamma') or ('wall' in c['boundaries'].values() and
                      c.get('species_diffusion',True))), 'wall recombination requires diffusion and wall')
     require(type(c['steps'])==int and c['steps']>0 and 0<c['cfl']<=(10000 if scheme=='lu-sgs' else 10 if scheme=='bdf2' else 1),'steps/cfl')
+    output = c.get('output_interval',0)
+    require(type(output)==int and 0<=output<2**31,'output_interval')
     interval = c.get('interval',0)
     require(type(interval)==int and interval>=0 and c.get('end_time',0)>=0,'interval/time')
     require(c.get('order',1) in (1,2) and min(c.get('mu',0),c.get('k',0))>=0,'order/transport')
@@ -96,12 +98,14 @@ def prepare(file, dest, cmd, source=None):
         require(c.get('wall_T',0)>0,'wall temperature')
     mesh = file.parent/c['mesh']
     digest = hashlib.sha256(mesh.read_bytes())
-    config = {k:v for k,v in c.items() if k not in ('steps','interval','end_time')}
+    config = {k:v for k,v in c.items() if k not in ('steps','interval','output_interval','end_time')}
     # Distinguish implicit and legacy explicit inputs even when scheme is omitted.
     if scheme != 'explicit':
         config['scheme'] = scheme
     digest.update(json.dumps(config,sort_keys=True).encode())
     with h5py.File(dest/'input.h5','w') as h:
+        if output:
+            h['output_interval']=np.array([output],float)
         h.attrs['config']=file.read_text()
         h.attrs['scheme']=scheme
         if 'air5_inversion_max_K' in c:
@@ -153,76 +157,9 @@ def prepare(file, dest, cmd, source=None):
                               if adaptive or 'cfl_start' in c else [ramp,window,1] if backoff else [ramp,window] if window else [ramp] if ramp else []),float)
 
 
-def post(dest):
-    import vtk
-    from vtk.util.numpy_support import numpy_to_vtk
-    with h5py.File(dest/'input.h5') as h, h5py.File(dest/'latest.h5') as ck:
-        require(np.array_equal(h['digest'][:],ck['digest'][:].ravel()),'wrong checkpoint')
-        u=ck['U'][:]
-        loops=[[] for _ in u]
-        grid=vtk.vtkUnstructuredGrid()
-        wall=vtk.vtkPolyData()
-        pts=vtk.vtkPoints()
-        pts.SetData(numpy_to_vtk(h['nodes'][:],deep=True))
-        grid.SetPoints(pts)
-        wall.SetPoints(pts)
-        rings,off=h['ring'][:],h['offset'][:]
-        polys=vtk.vtkCellArray()
-        tags=[]
-        for k,row in enumerate(h['faces'][:]):
-            i,j=map(int,row[:2])
-            r=rings[off[k]:off[k+1]].tolist()
-            loops[i].append(r)
-            if j>=0:
-                loops[j].append(r[::-1])
-            else:
-                polys.InsertNextCell(len(r),r)
-                tags.append(row[-1])
-        if len(loops[0][0])==2:
-            wall.SetLines(polys)
-        else:
-            wall.SetPolys(polys)
-        for faces in loops:
-            ids=vtk.vtkIdList()
-            if len(faces[0])==2:
-                nxt=dict(faces)
-                k=faces[0][0]
-                for _ in faces:
-                    ids.InsertNextId(k)
-                    k=nxt[k]
-                grid.InsertNextCell(vtk.VTK_POLYGON,ids)
-            else:
-                ids.InsertNextId(len(faces))
-                for f in faces:
-                    ids.InsertNextId(len(f))
-                    for k in f:
-                        ids.InsertNextId(k)
-                grid.InsertNextCell(vtk.VTK_POLYHEDRON,ids)
-        def add(obj,key,a):
-            arr=numpy_to_vtk(np.ascontiguousarray(a),deep=True)
-            arr.SetName(key)
-            obj.GetCellData().AddArray(arr)
-        add(wall,'zone',tags)
-        add(grid,'cell_id',h['cell_id'][:])
-        add(grid,'volume',h['cells'][:,3])
-        add(grid,'U',u)
-        if 'air' in h:
-            from mixtures import ions,neutral
-            a=ck['properties'][:]
-            for i,key in enumerate(['T','Tv','pressure','ne','ion_fraction']):
-                if i<3 or h['air'][0]==10:
-                    add(grid,key,a[:,i])
-            for i,key in enumerate((ions if h['air'][0]==10 else [])+neutral):
-                add(grid,'rho_'+key,ck['partial'][:,i])
-        else:
-            add(grid,'pressure',.4*(u[:,4]-.5*(u[:,1:4]**2).sum(1)/u[:,0]))
-        for obj,name,writer in [(grid,'field.vtu',vtk.vtkXMLUnstructuredGridWriter()),
-                                (wall,'boundary.vtp',vtk.vtkXMLPolyDataWriter())]:
-            writer.SetInputData(obj)
-            writer.SetFileName(str(dest/name))
-            writer.SetDataModeToBinary()
-            require(writer.Write()==1,'VTK write')
-        (dest/'field.pvd').write_text(f'<VTKFile type="Collection"><Collection><DataSet timestep="{ck["state"][0,0]}" file="field.vtu"/></Collection></VTKFile>')
+def post(dest,cleanup=False):
+    from visualization import export
+    export(dest,cleanup)
 
 
 def run(cmd,file,dest,source=None,ranks=1):
@@ -264,10 +201,8 @@ def run(cmd,file,dest,source=None,ranks=1):
     else:
         subprocess.run([binary,'input.h5'],cwd=dest,check=True)
     if cmd!='check':
-        post(dest)
-        if ranks>1:
-            from distributed import parallel_vtk
-            parallel_vtk(dest,ranks)
+        post(dest,cleanup=True)
+
 
 
 if __name__=='__main__':

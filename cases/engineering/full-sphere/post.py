@@ -17,7 +17,6 @@ out.mkdir(exist_ok=True)
 distributed.join(run, 8)
 distributed.diagnostics(run, 8)
 hf.post(run)
-distributed.parallel_vtk(run, 8)
 summary = diagnose.evaluate(run)
 print(summary)
 step = summary['steps']

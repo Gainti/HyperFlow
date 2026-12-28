@@ -613,6 +613,19 @@ struct AirFlow {
     save(ck, "partial", s);
     save(ck, "properties", p);
     save(ck, "frozen_sound", sound);
+    if (transport) {
+      // tr belongs to the last residual evaluation, before the accepted update.
+      Mat coeff(owned, 3);
+      for (int i = 0; i < owned; ++i) {
+        auto a = state[i];
+        S r = full(a);
+        double temp[] = {a.T, a.Tv}, k[2] = {};
+        mixture()->setState(r.data(), temp, 1);
+        mixture()->frozenThermalConductivityVector(k);
+        coeff.row(i) << mixture()->viscosity(), k[0], k[1];
+      }
+      save(ck, "transport_coeff", coeff);
+    }
   }
   void restore(H5File &ck, Mat &U) {
     Mat s = readData(ck, "partial", 11);

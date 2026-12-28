@@ -39,7 +39,7 @@ def split(dest,binary,p):
             with h5py.File(d/'input.h5','w') as part:
                 for key in ['schema','params','digest','far']:
                     part[key]=h[key][:]
-                for key in ('air5_inversion_max_K','first_order_steps','air','park93','sgs_flux_jacobian','sgs_relaxation','sgs_mode_diffusion','sgs_cold_cfl','cfl_finish'):
+                for key in ('output_interval','air5_inversion_max_K','first_order_steps','air','park93','sgs_flux_jacobian','sgs_relaxation','sgs_mode_diffusion','sgs_cold_cfl','cfl_finish'):
                     if key in h:
                         part[key]=h[key][:]
                 for key,data in cell_data.items():
@@ -64,6 +64,9 @@ def join(dest,p,name='latest.h5'):
         fields={'U':5}
         if 'air' in h:
             fields.update(partial=11,properties=5,frozen_sound=1)
+            with h5py.File(dest/'rank0'/name) as first:
+                if 'transport_coeff' in first:
+                    fields['transport_coeff']=3
         values={k:np.full((len(ids),m),np.nan) for k,m in fields.items()}
         state=None
         for rank in range(p):
@@ -108,7 +111,6 @@ def diagnostics(dest,p):
         np.savetxt(dest/name,np.column_stack(list(data.values())),delimiter=',',
                    header=','.join(data),comments='',fmt='%.17g')
     hist,monitor={},{}
-    wall=[]
     for rank in range(p):
         d=dest/f'rank{rank}'
         for name,result in [('history.csv',hist),('monitor.csv',monitor)]:
@@ -123,19 +125,26 @@ def diagnostics(dest,p):
                     result[key]=np.minimum(result[key],x)
                 else:
                     result[key]+=x
-        with h5py.File(d/'input.h5') as part,(d/'wall.csv').open() as stream:
-            indices=part['global_face'][:]
-            header=stream.readline()
-            for row in stream:
-                i,tail=row.split(',',1)
-                wall.append((indices[int(i)],tail))
     for key in ('mass','energy'):
         throughput=monitor.pop(key+'_throughput')
         monitor[key+'_relative']=np.divide(2*abs(hist[key+'_out']),throughput,
                                            out=np.zeros_like(throughput),where=throughput>0)
     write('history.csv',hist)
     write('monitor.csv',monitor)
-    with (dest/'wall.csv').open('w') as stream:
+    join_wall(dest,p,'wall.csv')
+
+
+def join_wall(dest,p,name):
+    wall=[]
+    for rank in range(p):
+        d=dest/f'rank{rank}'
+        with h5py.File(d/'input.h5') as part,(d/name).open() as stream:
+            indices=part['global_face'][:]
+            header=stream.readline()
+            for row in stream:
+                i,tail=row.split(',',1)
+                wall.append((indices[int(i)],tail))
+    with (dest/name).open('w') as stream:
         stream.write(header)
         for face,tail in sorted(wall):
             stream.write(f'{face},{tail}')
@@ -148,42 +157,3 @@ def distributed(dest,binary,p):
     diagnostics(dest,p)
     if all((dest/f'rank{k}/previous.h5').exists() for k in range(p)):
         join(dest,p,'previous.h5')
-
-
-def parallel_vtk(dest,p):
-    """Split the final visualization by global IDs after the MPI solve."""
-    import vtk
-    reader=vtk.vtkXMLUnstructuredGridReader()
-    reader.SetFileName(str(dest/'field.vtu'))
-    reader.Update()
-    mesh=reader.GetOutput()
-    ids=mesh.GetCellData().GetArray('cell_id')
-    index={int(ids.GetValue(i)):i for i in range(mesh.GetNumberOfCells())}
-    files=[]
-    for rank in range(p):
-        with h5py.File(dest/f'rank{rank}/input.h5') as h:
-            own=h['cell_id'][:int(h['owned'][0])]
-        chosen=vtk.vtkIdList()
-        for key in own:
-            chosen.InsertNextId(index[key])
-        select=vtk.vtkExtractCells()
-        select.SetInputData(mesh)
-        select.SetCellList(chosen)
-        select.Update()
-        out=vtk.vtkXMLUnstructuredGridWriter()
-        out.SetFileName(str(dest/f'rank{rank}.vtu'))
-        out.SetInputData(select.GetOutput())
-        require(out.Write()==1,'piece')
-        files.append(f'<Piece Source="rank{rank}.vtu"/>')
-    xml="""<VTKFile type="PUnstructuredGrid" version="0.1" byte_order="LittleEndian">
-<PUnstructuredGrid GhostLevel="0"><PCellData>
-<PDataArray type="Int64" Name="cell_id"/>
-<PDataArray type="Float64" Name="volume"/>
-<PDataArray type="Float64" Name="pressure"/>
-<PDataArray type="Float64" Name="U" NumberOfComponents="5"/>
-</PCellData><PPoints><PDataArray type="Float64" NumberOfComponents="3"/></PPoints>"""
-    extra=''.join(f'<PDataArray type="Float64" Name="{mesh.GetCellData().GetArrayName(i)}"/>'
-                  for i in range(mesh.GetCellData().GetNumberOfArrays())
-                  if mesh.GetCellData().GetArrayName(i) not in ('cell_id','volume','pressure','U'))
-    xml=xml.replace('</PCellData>',extra+'</PCellData>')
-    (dest/'field.pvtu').write_text(xml+''.join(files)+'</PUnstructuredGrid></VTKFile>')

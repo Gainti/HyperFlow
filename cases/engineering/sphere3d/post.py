@@ -1,6 +1,5 @@
 """Reduce the full 3D solution and draw section faces without revolving a profile."""
 from pathlib import Path
-import xml.etree.ElementTree as ET
 import sys
 import shutil
 import h5py
@@ -22,51 +21,14 @@ out.mkdir(exist_ok=True)
 distributed.join(run, 8)
 distributed.diagnostics(run, 8)
 hf.post(run)
-# Local VTK cannot read its default appended XML for these pieces.
-# Write inline binary and let VTK describe the cell arrays in the PVTU.
 reader = vtk.vtkXMLUnstructuredGridReader()
 reader.SetFileName(str(run/'field.vtu'))
 reader.Update()
 mesh = reader.GetOutput()
 assert mesh.GetNumberOfCells() == 24576
-lookup = {int(k): i for i,k in enumerate(vtk_to_numpy(mesh.GetCellData().GetArray('cell_id')))}
-
-for rank in range(8):
-    with h5py.File(run/f'rank{rank}/input.h5') as part:
-        chosen = vtk.vtkIdList()
-        for k in part['cell_id'][:int(part['owned'][0])]:
-            chosen.InsertNextId(lookup[int(k)])
-    extract = vtk.vtkExtractCells()
-    extract.SetInputData(mesh)
-    extract.SetCellList(chosen)
-    extract.Update()
-    piece = vtk.vtkXMLUnstructuredGridWriter()
-    piece.SetInputData(extract.GetOutput())
-    piece.SetFileName(str(run/f'rank{rank}.vtu'))
-    piece.SetDataModeToBinary()
-    if piece.Write() != 1:
-        raise RuntimeError('piece write failed')
-
-root = ET.parse(run/'field.vtu')
-data = ET.Element('VTKFile', type='PUnstructuredGrid', version='0.1', byte_order='LittleEndian')
-pgrid = ET.SubElement(data, 'PUnstructuredGrid', GhostLevel='0')
-for section in ('CellData', 'Points'):
-    group = ET.SubElement(pgrid, 'P'+section)
-    for array in root.findall('.//'+section+'/DataArray'):
-        ET.SubElement(group, 'PDataArray', {k:v for k,v in array.attrib.items()
-                                          if k in ('type','Name','NumberOfComponents')})
-for rank in range(8):
-    ET.SubElement(pgrid, 'Piece', Source=f'rank{rank}.vtu')
-ET.ElementTree(data).write(run/'field.pvtu')
-parallel = vtk.vtkXMLPUnstructuredGridReader()
-parallel.SetFileName(str(run/'field.pvtu'))
-parallel.Update()
-joined = parallel.GetOutput().GetCellData()
-order = np.argsort(vtk_to_numpy(joined.GetArray('cell_id')))
-original = np.argsort(vtk_to_numpy(mesh.GetCellData().GetArray('cell_id')))
-for key in ('U', 'T', 'Tv', 'pressure', 'cell_id'):
-    assert np.array_equal(vtk_to_numpy(joined.GetArray(key))[order],
-                          vtk_to_numpy(mesh.GetCellData().GetArray(key))[original])
+with h5py.File(run/'input.h5') as source:
+    np.testing.assert_array_equal(vtk_to_numpy(mesh.GetCellData().GetArray('cell_id')),
+                                  source['cell_id'][:])
 summary = diagnose.evaluate(run)
 print(summary)
 step = summary['steps']
