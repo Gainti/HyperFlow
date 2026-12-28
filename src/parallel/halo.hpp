@@ -1,5 +1,12 @@
+#pragma once
+#include "io/hdf5.hpp"
+#include <filesystem>
 #ifdef DISTRIBUTED
 #include <mpi.h>
+#endif
+
+namespace hyperflow {
+#ifdef DISTRIBUTED
 struct Halo {
   int rank, size;
   vector<int> neighbors;
@@ -68,11 +75,12 @@ struct Halo {
         unpack(recv[p][t], rx[p].data() + t * width);
   }
 };
-double minimum(double a) {
+inline double minimum(double a) {
   double b;
   MPI_Allreduce(&a, &b, 1, MPI_DOUBLE, MPI_MIN, MPI_COMM_WORLD);
   return b;
 }
 #else
-double minimum(double a) { return a; }
+inline double minimum(double a) { return a; }
 #endif
+} // namespace hyperflow

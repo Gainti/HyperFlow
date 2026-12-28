@@ -63,3 +63,5 @@
 逐次命令、失败原因、修正过程及恢复位置见 [STATUS.md](STATUS.md)。阶段或验收结论变化时更新本页。
 
 - 2026-12-28 · P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。
+
+- 2026-12-28 · P2 拆分网格、面通量、重构、并行通信和输出，入口仅调用 run。补齐 runs/sun 内 SUNDIALS 6.4.1，cmake --build build-full -j5 退出 0，见 runs/p2.log。

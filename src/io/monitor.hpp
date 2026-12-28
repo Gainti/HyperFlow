@@ -1,5 +1,12 @@
 #pragma once
+#include "mesh/face.hpp"
+#include <fstream>
 #include <deque>
+#ifdef DISTRIBUTED
+#include <mpi.h>
+#endif
+
+namespace hyperflow {
 // Relative budgets are normalized by half the unsigned throughput.
 struct Monitor {
   double mass, energy, heat, peak, force, electrons;
@@ -83,3 +90,4 @@ struct SteadyCheck {
     return true;
   }
 };
+} // namespace hyperflow
