@@ -174,3 +174,9 @@ P5 提取 hyperflow 包，保留旧入口，分层测试。build-full CTest 5/5�
 ## 2026-12-28 M4/M5 · refactor: organize case workflows, packaging and architecture guides
 
 P6 按用途迁移脚本并保留兼容入口，新增架构文档、导入与路径回归。完整构建 5/5，基础 Release 和 Sanitize 各 3/3，见 runs/final.log、runs/sanitize-final.log。
+
+## 2026-12-28 M4/M5 · 模块重构最终对照
+
+7ab627a 的完整与基础 Release 运行 ctest --test-dir build-full --output-on-failure 及相应 build-release 命令，退出 0，分别 5/5、3/3，见 runs/final.log。沙箱外 ctest --test-dir build-sanitize --output-on-failure 退出 0，3/3，见 runs/sanitize-final.log。pytest 总量比 P4 增加 3 项导入、外部目录 CLI 和脚本链接回归，未放宽检查。
+
+独立工作区取原主工作区 grid48 输入及网格复制至 runs/steady48，原 YAML SHA256 为 9b4951aecb1ed8a5376c53d493cac73b3197be81919478d0d62362dc4117d63b。分别设置 FLOW=$PWD/build-base/flow 和 $PWD/build-full/flow，单线程同时运行 python3 python/hf.py solve runs/steady48/case.yaml -o runs/steady48/<版>，随后 python3 python/stagnation.py 和 python3 python/diagnose.py 传入各自结果目录，版名为 base、full。两版均于 2218 步自动停止，退出 0，见 runs/steady48/{base,full}.log。python3 runs/steady-check.py 对比全部检查点字段和 CSV、JSON，退出 0，见 runs/steady48/compare.log。两次并发计时不用于性能结论。对照及限制见[报告](cases/checks/regression/README.md)。核对 tasks.json，M4、M5 阶段依赖与状态不变。

@@ -4,7 +4,7 @@
 
 **当前处于 M4 的 Air-5 耦合验证阶段，M5 已开展本地并行测试。** 从网格输入到流场、壁面输出和重启的流程已贯通。当前可用于研究和回归。壁面热流和电子密度仍缺网格收敛证据，实验不确定度缺失，[实验验收标准](references/acceptance.yaml)尚未冻结。
 
-最近一次根目录迁移后的 Release 记录为 CTest 5/5 通过，含 pytest 99 项。依据为本机 `build-release/Testing/Temporary/LastTest.log` 和 [开发日志](STATUS.md)。该结果对应迁移工作区，仍需在干净提交上独立复现。
+已完成[模块重构](docs/architecture.md)。完整 Release 通过 5/5 项 CTest、113 项 pytest，基础 Release 与 Sanitize 各通过 3/3 项 CTest。见[回归记录](cases/checks/regression/README.md)。
 
 ## 一、完成首版需要的阶段
 
@@ -33,7 +33,7 @@
 
 | 模块 | 已实现及证据 | 待完成或复核 |
 | --- | --- | --- |
-| M0 构建 | [依赖清单](dependencies.yaml)、[构建与测试脚本](scripts/verify.sh)、历史 sanitizer 记录 | 根目录布局下重测可选模块与 sanitizer，生成与交付版本匹配的源码摘要 |
+| M0 构建 | [依赖清单](dependencies.yaml)、[构建与测试脚本](scripts/verify.sh)、历史 sanitizer 记录 | 本地可选模块与 Sanitize 已复测，服务器仍需复核最终发布包 |
 | M1 前后处理 | [两单元输入](cases/basic/two/case.yaml)、Fluent ASCII 和自制 CFF 子集，平面、轴对称、三维几何，HDF5 与 VTK 读回 | 补真实 Fluent CFF、一般多面体、错误编号与翻面拒绝测试 |
 | M2 空间离散 | [定比热流动和输运](cases/checks/regression/README.md)含 HLLE/HLLC、二阶重构、黏性通量 | 核验特征边界、强激波奇偶解耦、平板及三维扇区 |
 | M3 物性与化学 | [模型](docs/model.md)支持 Air-5/11 单双温、Mutation++、[Park 速率核对](references/MECHANISMS.md)、零维反应与双极扩散 | 补激波后弛豫、弱电离及完全催化极限。复核 [Air-11 扩散测试](tests/unit/diffusion.cpp)中质量补偿后的通量符号，解释旧测试退出 5 的原因 |
@@ -41,6 +41,8 @@
 | M5 并行与续算 | [MPI 报告](cases/checks/mpi/README.md)覆盖定比热及 Air-5 显式、局部伪时间与 LU-SGS，已测 1/2/4 进程及汇合后变进程数续算 | Air-11 仍走串行路径。验证分区文件异常恢复，处理集中汇合的内存限制，用最新算子重测性能 |
 
 ## 三、算例验证
+
+2026-12-28 [Nonaka 48×48 重构对照](cases/checks/regression/README.md)两版均在 2218 步达到稳态条件，检查点全字段逐值一致。热流网格敏感性和实验验收仍待完成。
 
 2026-12-28 星舰既有第 200 步检查点已单独转换并读回，547036 个单元的速度、编号和 5169 个壁面热流与源数据相符。仅验证文件转换，原算例收敛结论不变。
 
@@ -61,15 +63,3 @@
 2. **完成本地和服务器验收。** 数据审计、基础回归补缺与并行恢复可提前并行推进。冻结判据后从干净版本独立复算，交付输入、版本、网格图、云图、残差曲线、误差表及性能报告，分别列出物理和性能结论。
 
 逐次命令、失败原因、修正过程及恢复位置见 [STATUS.md](STATUS.md)。阶段或验收结论变化时更新本页。
-
-- 2026-12-28 · P1 分离 apps、cmake 和测试注册。e893bdf 的 AIR_PROBE + MPI 基线 CTest 3/4，pytest 108 通过、1 跳过、1 失败，见 runs/base.log。采用原工作区已有的两份 checks 索引修正过期链接，pytest tests/integration/test_case_archive.py 3/3。cmake --build build-p1 -j3 成功。
-
-- 2026-12-28 · P2 拆分网格、面通量、重构、并行通信和输出，入口仅调用 run。补齐 runs/sun 内 SUNDIALS 6.4.1，cmake --build build-full -j5 退出 0，见 runs/p2.log。
-
-- 2026-12-28 · P3 独立热力学、反应与扩散，拆分 AirFlow。cmake --build build-full -j6 与 ctest --test-dir build-full --output-on-failure 退出 0，5/5，见 runs/p3.log。
-
-- 2026-12-28 · P4 分离空间残差、边界、推进、CFL 与物理时间层。cmake --build build-full -j6 与 CTest 5/5 通过，见 runs/p4.log。
-
-- 2026-12-28 · P5 提取 hyperflow 包，保留旧入口，分层测试。build-full CTest 5/5，MPI 启动在沙箱受限后外部复跑通过，见 runs/p5.log、runs/mpi2.log。
-
-- 2026-12-28 · P6 按用途迁移脚本并保留兼容入口，新增架构文档、导入与路径回归。完整构建 5/5，基础 Release 和 Sanitize 各 3/3，见 runs/final.log、runs/sanitize-final.log。

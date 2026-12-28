@@ -23,3 +23,32 @@
 ## 归档说明
 
 历史日志和 [source.sha256](results/source.sha256) 保留生成时的目录结构与命令。当前版本运行 `bash scripts/package.sh` 会在 runs 下生成源码包与新的 source.sha256，解包后从包根目录运行 `sha256sum -c source.sha256` 核对源码和输入。原始流场不打包。
+
+## 2026-12-28 模块重构对照
+
+基线 e893bdf，C++ 重构 fc01578，Python 与目录整理 7ab627a。Linux x86_64，GCC 13.3，Release，单线程。运行命令与环境记录在 [STATUS](../../../STATUS.md)。此次检查软件行为，M4 和 M5 的物理及服务器验收状态保持不变。
+
+| 检查 | 实测 |
+| --- | --- |
+| 完整 Release | AIR_PROBE、DISTRIBUTED、REACTOR 开启，CTest 5/5，pytest 113 通过，无跳过 |
+| 基础 Release 与 Sanitize | 分别 CTest 3/3，各 64 通过、49 项可选依赖测试跳过。Sanitize 在沙箱外保留 LSan |
+| MPI | 完全气体 2/4 进程与重分区重启、Air-5、Nonaka 重启、可视化对照通过。600 步 Air-5 通道的 1/2/4 进程稳态判据均通过，守恒场相对串行的最大绝对差分别为 0、3.10e-7、3.19e-7，按现有相对和绝对容差检查 |
+| 模块与发布 | 23 个头文件分别编译检查通过。解包校验 180 项，解包后基础 Release 回归通过 |
+
+### 数值一致性
+
+使用同一批旧测试输入对比 e893bdf 和 fc01578 的可执行文件。包含 Sod、稳态、BDF2、Air-5、Air-11 和 50 步球头。109 份可读取的 latest.h5 数据集逐值一致（不比较输入摘要），history、monitor 和 wall 各 110 份、inner 9 份 CSV 逐字节一致。定时中断的停机步数不固定，单独检查恢复测试。故意破坏的检查点只验证回退行为。
+
+另以原主工作区未提交的 Nonaka 48×48 配置各从头计算一次。[复现输入](results/layout/input.yaml) 仅调整网格相对路径，网格、边界和物理背景见 [球头算例](../../engineering/nonaka/README.md)。Air-5 双温，Park93，Mutation++ 输运，300 K 壁面，二阶 LU-SGS，前 500 步 CFL 从 0.5 升至 10000，第 1251 步降至 1。上限 6000 步，稳态窗口 200，沿用[原停止判据](../../../docs/numerics.md)。
+
+两版均在第 **2218 步**满足停止判据。latest.h5 全部 8 个数据集逐值一致，历史、监控、壁面、激波、驻点线及两份诊断文件逐字节一致。最大归一化残差 9.9711e-7（NO），近轴 Δ/R 为 0.106064，总热流 4345.544 W，峰值 29.9782 MW/m²。[全方程残差和收支](results/layout/diagnostic.json) · [激波及热流](results/layout/summary.json)。单网格对照未评估网格收敛或实验符合程度。
+
+在配置好反应空气依赖后，将 FLOW 分别指向两版构建，给每次执行选择新的输出目录。
+
+```bash
+export OMP_NUM_THREADS=1
+out=runs/layout-48
+python3 python/hf.py solve cases/checks/regression/results/layout/input.yaml -o "$out"
+python3 python/stagnation.py "$out"
+python3 python/diagnose.py "$out"
+```
