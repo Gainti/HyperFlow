@@ -1,23 +1,47 @@
 # HyperFlow 开发待办
 
-**先用 [Nonaka 球头](../cases/engineering/nonaka/README.md) 查清两个问题：计算为什么慢？壁面热流算得准不准？**
+**近期先查清 Air-5 双温计算为什么慢、壁面热流是否可靠。** 只用预先生成的固定网格，暂不做自适应网格、自动重网格或激波拟合。
 
-## 先做这四件事
+每项末尾列出借鉴的方法或提出任务的项目依据。外部软件的做法仅供参考，具体改法还需在 HyperFlow 中验证。
 
-- [ ] **查计算慢在哪里。** 标出哪些网格单元经常需要减小步长或改用备用算法，统计原因和次数。
-- [ ] **查壁面热流怎么算出来的。** 分别输出导热和组分扩散带来的热流，检查各项之和是否等于总热流。
-- [ ] **检查网格影响。** 用 48²、72²、96²、144² 四套固定网格，比较激波位置、峰值热流和总热流。再单独改变贴壁第一层网格的厚度，找出哪些结果仍在变。
-- [ ] **查与 Eilmer 的差异。** 每次只改一个条件，先对齐壁面设置，再对齐化学反应模型，比较温度和组分变化。
+## 收敛与计算速度
 
-## 根据结果改程序
+- [ ] **先定位回退。** 画出哪些单元经常改用备用算法，区分局部回退和整步减半，再调整步长。依据是 [Nonaka 试验](../cases/engineering/nonaka/README.md)中增大 CFL 后迭代步数改善有限。
+- [ ] **验证已有加速方法。** 对比 Park93 解析和差分 Jacobian 在高 CFL、三维并行下的耗时与最终结果。延续[已有计时试验](../cases/checks/performance/README.md)。
+- [ ] **分阶段启动。** 借鉴 [Fluent 对双温方程的开关控制][fluent]，测试先求简单流场，再逐步开启反应、双温和二阶计算。
+- [ ] **评估新的稳态算法。** 借鉴 [Eilmer 的 Newton-Krylov 方法][eilmer]，尝试用 PETSc 接入，并保留现有 LU-SGS 作对照。
 
-- [ ] 计算慢，就比较不同求解方法达到相同精度所需的时间，先测[已有的化学反应加速方法](../cases/checks/performance/README.md)。
-- [ ] 热流对网格敏感，就先用有已知答案的简单算例检查壁面温度梯度，再改进近壁算法。
-- [ ] 激波附近出现异常波动，就对比现有算法和 AUSM 等激波捕捉方法。
+## 壁面热流与激波
 
-## 后续安排
+- [ ] **拆开看热流。** 分别输出平动导热、振动电子导热和组分扩散携带的热量，检查总和。依据是 HyperFlow 的[输运模型](model.md)。
+- [ ] **检查壁面温度梯度。** 用有已知解的简单算例检查误差，再比较不同近壁算法。问题来自[现有限制器可能压平温度梯度](model.md#近壁限制器)。
+- [ ] **检查激波异常。** 参考 [STAR-CCM+ 的钝体案例][star]，先看球头两侧热流是否对称、激波后是否异常振荡。若有异常，再用同一固定网格对比 HLLE、AUSM 和 HLLC/HLLE 混合格式。
 
-- [ ] 补齐催化壁、辐射平衡壁温、湍流模型和并行重启。
-- [ ] 验证 Air-11 预测的电子密度，再评估稀薄气体、流固传热和烧蚀问题。
+## 化学反应与输运
 
-**暂不做自动网格加密（AMR）。** 各阶段的验收要求见[项目进度](../PROGRESS.md)。
+- [ ] **单独验证反应和能量交换。** 参考 [hy2Foam 分别配置温度与松弛模型的做法][hy]，用恒容反应器和激波后松弛算例分别检查组分、温度和能量守恒。
+- [ ] **查清与 Eilmer 的差异。** 对照 [Nonaka 公开输入][nonaka]，先统一壁面条件，再按[机理来源](../references/MECHANISMS.md)核对 Gupta 与 Park93。每次只改一项，记录温度和组分变化。
+- [ ] **比较扩散模型。** 参考[项目已有的 Air-11 多组分扩散](model.md)，在 Air-5 上比较 Stefan–Maxwell 与现有混合平均模型对热流的影响。
+
+## 算例验证
+
+- [ ] **固定网格收敛。** 按 [Nonaka 算例](../cases/engineering/nonaka/README.md)分别计算 48²、72²、96²、144² 网格，再单独改变首层高度。比较激波位置、峰值热流和总热流。
+- [ ] **实验对照。** 按[项目验收要求](../references/acceptance.yaml)核对测点和实验误差。用双锥、HEG 检查气动热，用 RAM-C II 检查 Air-11 电子密度。分别报告迭代收敛、网格收敛和实验偏差。
+
+## 并行与自动化
+
+- [ ] **并行与重启。** 延续[三维整球 MPI 测试](../cases/checks/mpi/README.md)，在大网格上比较相同收敛标准下的耗时，补非定常并行和中断续算对照。
+- [ ] **自动生成报告。** 沿用[算例库](../cases/README.md)的组织方式，批量汇总各方程残差、守恒误差、热流、阻力和停止原因，生成 Markdown 报告。
+
+## 后续物理模型
+
+- [ ] **壁面与湍流。** 参考 [SU2-NEMO 的催化壁、辐射平衡壁和湍流模型][su2]，先补 Air-5 壁面反应与壁温计算，再用平板验证 SA、SST 湍流模型。
+- [ ] **电离与稀薄效应。** 从[项目的电子密度验证目标](../PROGRESS.md)出发，评估独立电子温度，标出连续介质模型可能失效的区域，选取典型位置与 DSMC 结果对照。
+- [ ] **热防护。** 参考 [Eilmer 的流固传热方法][eilmer]，先核对气体和固体交界面的热量收支，再按算例需要评估气体辐射和烧蚀。
+
+[fluent]: https://ansyshelp.ansys.com/public/Views/Secured/corp/v261/en/flu_ug/section_tlc_5st_1nb.html
+[eilmer]: https://gdtk.uqcloud.net/docs/eilmer/about/
+[star]: https://blogs.sw.siemens.com/simcenter/mitigating-the-carbuncle-effect-for-hypersonic-cfd-simulations/
+[hy]: https://hystrath.github.io/guides/dev/cfd/nonequilibrium/
+[nonaka]: https://github.com/gdtk-uq/gdtk/blob/master/examples/lmr/2D/sphere-nonaka/2T/job.lua
+[su2]: https://su2foundation.org/wp-content/uploads/2022/10/SU2-Nemo-overview.pdf
