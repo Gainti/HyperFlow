@@ -8,6 +8,11 @@
 
 已完成[模块重构](docs/architecture.md)。完整 Release 通过 5/5 项 CTest、113 项 pytest，基础 Release 与 Sanitize 各通过 3/3 项 CTest。见[回归记录](cases/checks/regression/README.md)。
 
+### 2026-12-28 工程收敛监控
+
+- 程序功能已实现[四类监控](docs/model.md#工程监控)、MPI 汇总、失败记录及 Air 末步 VTU 定位。Release 5/5 CTest，127 项 pytest 通过。三维驻点与激波提取仍待实现。
+- 算例验证见 [Nonaka 48×48](cases/engineering/nonaka/README.md#四类监控复核2026-12-28)。默认 1e-4 残差下 1523 步达到稳态，累计回退 49.37%。反应通道 1、2、4 进程回归通过。下一步复核不同网格回退区域和热流，M4、M5 均未验收。
+
 ### 2026-12-28 Air-5 双温解析化学 Jacobian
 
 - 程序功能已实现可选的 [Park93 解析线性化](docs/model.md#air-5-双温解析化学-jacobian)，保留差分默认值。Release 5/5 CTest 和 125 项 pytest 通过。后续复核更多温区及高 CFL 下的正性回退。

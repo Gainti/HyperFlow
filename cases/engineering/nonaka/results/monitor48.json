@@ -1,0 +1,86 @@
+{
+  "steps": 1523,
+  "window": 200,
+  "residual_tolerance": 0.0001,
+  "drift": {
+    "heat_W": 4.0024226628926036e-06,
+    "peak_W_m2": 6.703521525729792e-06,
+    "force_x_N": 2.762301166662939e-06,
+    "peak_ne": 0.0,
+    "stagnation_W_m2": 6.241756398826956e-06,
+    "shock_distance_m": 0.0
+  },
+  "budget": {
+    "mass_relative": 1.3036576884979564e-06,
+    "energy_relative": 6.961124032741398e-07,
+    "N_relative": 1.3083984085315032e-06,
+    "O_relative": 1.2880519687567804e-06
+  },
+  "residual": {
+    "rho": 3.182675086773243e-05,
+    "mx": 2.903570659169687e-05,
+    "my": 2.5574236726383328e-05,
+    "mz": 0.0,
+    "E": 2.7424735926268076e-05,
+    "extra_R0": 1.1493717514898396e-05,
+    "extra_R1": 9.204959873425496e-05,
+    "extra_R2": 9.979975720842243e-05,
+    "extra_R3": 3.191572758075234e-05,
+    "extra_R4": 3.140535108324084e-05,
+    "extra_R5": 0.0,
+    "extra_R6": 0.0,
+    "extra_R7": 0.0,
+    "extra_R8": 0.0,
+    "extra_R9": 0.0,
+    "extra_R10": 3.118327185835215e-05
+  },
+  "retries": 544,
+  "debug_pass": true,
+  "stop_reason": "steady",
+  "equations": {
+    "rho": 3.182675086773243e-05,
+    "mx": 2.903570659169687e-05,
+    "my": 2.5574236726383328e-05,
+    "mz": 0.0,
+    "E": 2.7424735926268076e-05,
+    "N": 1.1493717514898396e-05,
+    "O": 9.204959873425496e-05,
+    "NO": 9.979975720842243e-05,
+    "N2": 3.191572758075234e-05,
+    "O2": 3.140535108324084e-05,
+    "Ev": 3.118327185835215e-05
+  },
+  "targets": {
+    "heat_W": 4345.548895246532,
+    "peak_W_m2": 29978268.53096105,
+    "force_x_N": 49.8571517961971,
+    "peak_ne": 0.0,
+    "stagnation_W_m2": 29559005.985950932,
+    "shock_distance_m": 0.0007424789928494558
+  },
+  "health": {
+    "cfl": 10000.0,
+    "min_sgs_cfl": 0.5,
+    "peak_sgs_cfl": 10000.0,
+    "reduced_faces": 2750.0,
+    "block_fallback_cells": 1732239.0,
+    "min_rho": 0.025459993091844484,
+    "min_pressure": 4687.638101626138,
+    "negative_cells": 0.0,
+    "peak_limiter_strength": 1.0,
+    "peak_condition": 17659867127195.35,
+    "peak_stiffness": 11793.196179256875,
+    "peak_iterations": 22.0,
+    "peak_charge_relative": 0.0,
+    "min_alpha": 0.25,
+    "min_partial": 0.0,
+    "peak_limited_fraction": 1.0,
+    "fallback_fraction": 0.4936571528233749,
+    "trace_fraction": 0.47421681212154376
+  },
+  "issues": [
+    "damping",
+    "positivity_retry",
+    "local_fallback"
+  ]
+}

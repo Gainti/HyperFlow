@@ -57,3 +57,34 @@ python3 scripts/nonaka.py runs/test-flux --output runs/test-flux-report
 用 python3 scripts/nonaka_status.py runs/nc-flux runs/nc-grid 读取运行中或已结束的完整记录。partial 表示仅有部分历史，进程是否仍在运行要另行核查。后处理可用 --output 将结果写入独立目录。--mode 启用模式热扩散谱半径，--relax 0.4 设定修正量系数，--cold 0.5 使局部 CFL 随比热变化。--finish 1250 1 从第 1251 步使用 CFL 1。
 
 冷区控制只供定位问题。C∞ 为 0.25、0.8 的试验在个别单元 Tv 达到反演下界 100 K 后无法计算源项扰动。未放宽物性范围，不建议将 --cold 作为生产设置。
+
+## 四类监控复核（2026-12-28）
+
+本次以 `4f390ca` 加本次监控改动为基线，采用 [48×48 网格](grid48/sphere.msh)，2304 单元，首层 37.5 μm。Air-5 双温 Park93-GDTk、解析化学 Jacobian、Mutation++ 输运、二阶 HLLE、LU-SGS，均匀来流 3490 m/s，外边界远场、轴线对称、出口外推、300 K 非催化壁。单进程单线程，最大 10000 步，残差 1e-4，窗口 200 步。复现时从仓库根目录执行，需完整反应构建及 Matplotlib。
+
+```bash
+export OMP_NUM_THREADS=1 FLOW="$PWD/build-release/flow"
+mkdir runs/monitor-repro
+python3 - <<'PY'
+from pathlib import Path
+import yaml
+p=Path('cases/engineering/nonaka/grid48/case.yaml')
+c=yaml.safe_load(p.read_text())
+c.update(mesh=str((p.parent/'sphere.msh').resolve()), steps=10000,
+         cfl=10000., cfl_start=.5, cfl_ramp_steps=500, cfl_finish_step=1250,
+         cfl_finish=1., cfl_adaptive=False, cfl_backoff=False, steady_window=200,
+         sgs_flux_jacobian=True, sgs_mode_diffusion=False, sgs_relaxation=1.,
+         chemistry_jacobian='analytic', residual_tolerance=1e-4)
+Path('runs/monitor-repro/input.yaml').write_text(yaml.safe_dump(c))
+PY
+python3 python/hf.py solve runs/monitor-repro/input.yaml -o runs/monitor-repro/steady
+python3 scripts/plot_monitor.py runs/monitor-repro/steady runs/monitor-repro/monitor.png
+```
+
+第 1523 步触发稳态停机。[诊断摘要](results/monitor48.json)列出全部方程和窗口漂移。最大残差 NO 为 9.980e-5，质量、能量、N、O 收支分别为 1.304e-6、6.961e-7、1.308e-6、1.288e-6。总热流 4345.55 W，近轴驻点热流 29.559 MW/m²，轴向力 49.857 N，轴向脱体距离约 0.7425 mm。末 200 步总热流相对极差 4.00e-6。Air-5 无电子方程。
+
+![48×48 逐方程残差、守恒误差、热流、轴向力、限幅与回退比例、累计回退分布和末步温度](results/monitor48.png)
+
+各残差按截至当步的峰值归一化，近零分量遵循[监控定义](../../../docs/model.md#工程监控)，对数图省略零值。累计 1,732,239 次单元回退，占 49.37%，其中 96.06% 同时涉及痕量组分负预测。整步减半 544 次，最小阻尼 0.25。不能据此断定痕量组分是唯一原因。停止阈值及统计区间与历史 1e-6 试验不同，回退比例不能直接比较。
+
+同配置 30 步串行与双进程首步 N、O 相对收支差小于 1e-15。第 30 步总热流分别为 11428.81、11428.35 W，累计回退分别为 37093、29514 次。分区隐式扫描路径不同，短跑均未收敛。此处仅验证单网格监控和统计归并，未验证网格无关性或实验符合程度。

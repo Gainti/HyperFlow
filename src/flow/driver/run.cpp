@@ -9,6 +9,7 @@
 #include "flow/driver/run.hpp"
 #include "mesh/topology.hpp"
 #include "io/monitor.hpp"
+#include "io/engineering.hpp"
 #include "io/output.hpp"
 #include "flow/driver/system.hpp"
 #include "time/control/cfl.hpp"
@@ -118,6 +119,7 @@ int run(int argc, char **argv) {
   signal(SIGTERM, [](int) { halt = 1; });
   signal(SIGINT, [](int) { halt = 1; });
   Monitor monitor;
+  Engineering engineering;
   // Preserve the stopping criterion of pre-option HDF5 inputs.
   double tolerance = h.nameExists("residual_tolerance")
       ? readData(h,"residual_tolerance",1)(0) : 1.e-6;
@@ -179,6 +181,7 @@ int run(int argc, char **argv) {
     }
     writeWall(faces, W, path);
   };
+  bool converged = false;
   while (step < P(0) && minimum(halt ? 0. : 1.) && (!P(4) || time < P(4))) {
     const bool secondOrder = P(6) && (!startup || step >= startup);
     system.prepare(secondOrder);
@@ -195,7 +198,10 @@ int run(int argc, char **argv) {
 #endif
     const bool physical = bdf && step >= 0;
     bool accepted = physical && levels.correct(system, step, inner, physicalDt, innerLog);
-    if (!physical || accepted) monitor.write(step + 1, faces, W, owned, budget, ne, extra);
+    if (!physical || accepted) {
+      engineering.sample(system, secondOrder);
+      monitor.write(step + 1, faces, W, owned, budget, ne, extra);
+    }
     double cfl = scheduledCfl(P, step, warmup, finish, cflCap);
     double dt = (implicit || localStep) ? 1. : minimum(
         cfl *
@@ -205,8 +211,13 @@ int run(int argc, char **argv) {
     double minCfl = cfl, maxCfl = cfl;
     int fallback = 0, traceFallback = 0, retries = 0;
     if (!accepted) {
-      system.advance(trial, delta, implicit, localStep, physical, relaxation, cfl,
-                     dt, retries, fallback, traceFallback, minCfl, maxCfl);
+      try {
+        system.advance(trial, delta, implicit, localStep, physical, relaxation, cfl,
+                       dt, retries, fallback, traceFallback, minCfl, maxCfl);
+      } catch (const std::exception &error) {
+        ofstream("advance_failure.txt") << step+1 << " " << error.what() << endl;
+        throw;
+      }
       // All ranks use the same positivity decision. Keep a conservative cap
       // after a retry so that ramp-up cannot immediately repeat the overshoot.
       if (backoff && retries)
@@ -227,6 +238,7 @@ int run(int argc, char **argv) {
       time = step+1 == P(0) ? P(4) : (step+1)*dt;
     }
     step++;
+    engineering.write(step, system);
     if (!implicit && !localStep)
       time += dt;
     log << step << "," << time << "," << dt << "," << retries;
@@ -263,15 +275,22 @@ int run(int argc, char **argv) {
     if (P(5) > 0 && step % int(P(5)) == 0) {
       log.flush();
       monitor.out.flush();
+      engineering.log.flush();
       if (step>=0) { checkpoint(); if (startup) outputWall(); }
     }
     if (steady.window && (!startup || step > startup) && steady.converged(monitor, norms, extra, budget) && step > P(12)) {
+      converged = true;
       cout << "steady criteria met at step " << step << "\n";
       break;
     }
   }
+  ofstream("stop.txt") << (converged ? "steady" : step >= P(0) ? "step_limit"
+                           : P(4) && time >= P(4) ? "end_time" : "interrupted") << "\n";
   if (!P(5) || step % int(P(5)) || step == first)
     checkpoint();
+#ifdef AIR_FLOW
+  engineering.spatial(system);
+#endif
   outputWall();
   cout << step - first << " steps "
        << chrono::duration<double>(chrono::steady_clock::now() - start).count()

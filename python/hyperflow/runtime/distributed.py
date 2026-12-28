@@ -110,15 +110,25 @@ def diagnostics(dest,p):
     def write(name,data):
         np.savetxt(dest/name,np.column_stack(list(data.values())),delimiter=',',
                    header=','.join(data),comments='',fmt='%.17g')
-    hist,monitor={},{}
+    hist,monitor,engineering={},{},{}
     for rank in range(p):
         d=dest/f'rank{rank}'
-        for name,result in [('history.csv',hist),('monitor.csv',monitor)]:
-            for key,x in read(d,name).items():
+        e=read(d,'engineering.csv')
+        if rank:
+            # Carry the sampled value from the rank owning each extremum.
+            for key,fields,compare in [('min_wall_r',('nose_x','stagnation_W_m2'),np.less),
+                                       ('peak_dp_dx',('shock_x',),np.greater)]:
+                take=compare(e[key],engineering[key])
+                for field in fields:
+                    engineering[field][take]=e[field][take]
+        for name,result in [('history.csv',hist),('monitor.csv',monitor),('engineering.csv',engineering)]:
+            for key,x in (e if result is engineering else read(d,name)).items():
                 if key not in result:
                     result[key]=x
                 elif key in ('step','time','dt','cfl') or (key=='retries' and not local):
                     require(np.array_equal(result[key],x),'inconsistent MPI '+key)
+                elif key in ('nose_x','stagnation_W_m2','shock_x'):
+                    continue
                 elif key.startswith('peak_'):
                     result[key]=np.maximum(result[key],x)
                 elif key.startswith('min_'):
@@ -129,6 +139,10 @@ def diagnostics(dest,p):
         throughput=monitor.pop(key+'_throughput')
         monitor[key+'_relative']=np.divide(2*abs(hist[key+'_out']),throughput,
                                            out=np.zeros_like(throughput),where=throughput>0)
+    write('engineering.csv',engineering)
+    if (dest/'rank0/cell_health.csv').exists():
+        cells=[read(dest/f'rank{rank}','cell_health.csv') for rank in range(p)]
+        write('cell_health.csv',{k:np.concatenate([part[k] for part in cells]) for k in cells[0]})
     write('history.csv',hist)
     write('monitor.csv',monitor)
     join_wall(dest,p,'wall.csv')

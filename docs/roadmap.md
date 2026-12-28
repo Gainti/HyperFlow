@@ -6,7 +6,8 @@
 
 ## 收敛与计算速度
 
-- [ ] **先定位回退。** 画出哪些单元经常改用备用算法，区分局部回退和整步减半，再调整步长。依据是 [Nonaka 试验](../cases/engineering/nonaka/README.md)中增大 CFL 后迭代步数改善有限。
+- [x] **工程收敛监控与自动诊断。** 已实现[方程残差、守恒误差、工程目标和数值健康](model.md#工程监控)，末步 VTU 区分单元回退与痕量组分触发。整步减半单独统计。见 [Nonaka 复核](../cases/engineering/nonaka/README.md#四类监控复核2026-12-28)。后续扩展三维驻点和激波提取。
+- [x] **Air-5 双温 Park93 解析源项 Jacobian。** `4dfddb1` 已实现守恒变量导数并通过差分回归，保留差分默认值。见[验证记录](../cases/checks/performance/README.md#解析化学-jacobian)。
 - [ ] **验证已有加速方法。** 对比 Park93 解析和差分 Jacobian 在高 CFL、三维并行下的耗时与最终结果。延续[已有计时试验](../cases/checks/performance/README.md)。
 - [ ] **分阶段启动。** 借鉴 [Fluent 对双温方程的开关控制][fluent]，测试先求简单流场，再逐步开启反应、双温和二阶计算。
 - [ ] **评估新的稳态算法。** 借鉴 [Eilmer 的 Newton-Krylov 方法][eilmer]，尝试用 PETSc 接入，并保留现有 LU-SGS 作对照。

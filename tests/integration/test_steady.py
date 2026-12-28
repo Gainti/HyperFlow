@@ -106,3 +106,30 @@ def test_residual_threshold_changes_stop(tmp_path):
 def test_invalid_chemistry_jacobian(tmp_path,method):
     with pytest.raises(ValueError,match='chemistry_jacobian'):
         run('mesh',case(tmp_path,chemistry_jacobian=method),tmp_path/'bad')
+
+
+def test_failed_jacobian_report(tmp_path,monkeypatch):
+    import json
+    import subprocess
+
+    def fail(command,cwd,check):
+        (cwd/'advance_failure.txt').write_text('7 source Jacobian perturbation local cell 2 column 0')
+        raise subprocess.CalledProcessError(1,command)
+
+    monkeypatch.setattr(subprocess,'run',fail)
+    d=tmp_path/'failed'
+    with pytest.raises(subprocess.CalledProcessError):
+        run('solve',case(tmp_path),d)
+    failure=json.loads((d/'diagnostic.json').read_text())
+    assert not failure['debug_pass'] and 'jacobian_failure' in failure['issues']
+    assert 'local cell 2' in failure['failures']['advance_failure.txt']
+
+
+def test_monitor_alignment(tmp_path):
+    d=tmp_path/'history'
+    run('solve',case(tmp_path,steps=3),d)
+    path=d/'engineering.csv'
+    rows=path.read_text().splitlines()
+    path.write_text('\n'.join(rows[:-1]))
+    with pytest.raises(ValueError,match='incomplete engineering'):
+        evaluate(d)

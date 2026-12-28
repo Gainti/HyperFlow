@@ -36,12 +36,14 @@ void FlowSystem::advance(Mat &trial, Mat &delta, bool implicit, bool localStep,
       double localCfl = air->cellCfl(i,U(i,0),cfl);
       minCfl = min(minCfl,localCfl);
       maxCfl = max(maxCfl,localCfl);
+      air->stats[i].alpha = 1;
       if ((air->state[i].rho + air->correction[i]).minCoeff() < 0) {
         // Diagnostic only. Count cells where a negative prediction
         // involves a species with current mass fraction below 1e-12.
         for (int j=0; j<air->heavy; ++j) {
           double rho = air->state[i].rho[j];
           if (rho<1.e-12*U(i,0) && rho+air->correction[i][j]<0) {
+            ++air->stats[i].trace;
             ++traceFallback;
             break;
           }
@@ -60,9 +62,11 @@ void FlowSystem::advance(Mat &trial, Mat &delta, bool implicit, bool localStep,
             if (change < -air->state[i].rho[j])
               scale = min(scale, .5 * air->state[i].rho[j] / -change);
           }
+          air->stats[i].alpha = scale;
           air->correction[i] *= scale;
           delta.row(i) *= scale;
         }
+        ++air->stats[i].fallback;
         fallback++;
       }
     }
@@ -124,8 +128,11 @@ void FlowSystem::advance(Mat &trial, Mat &delta, bool implicit, bool localStep,
     dt *= 0.5;
   }
 #ifdef AIR_FLOW
-  if (air)
+  if (air) {
+    if (implicit)
+      for (int i = 0; i < owned; ++i) air->stats[i].alpha *= dt;
     air->state.swap(air->next);
+  }
 #endif
 }
 } // namespace hyperflow

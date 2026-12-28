@@ -5,7 +5,7 @@
 namespace hyperflow {
 
 AirFlow::AirFlow(H5File &h, Mat &W, Mat &U, Q far, int nf)
-    : state(W.rows()), next(W.rows()), terms(nf), residual(W.rows()),
+    : stats(W.rows()), state(W.rows()), next(W.rows()), terms(nf), residual(W.rows()),
       source(W.rows()) {
   Mat data = readData(h, "air", 1);
   check(data.size() == 15, "air parameters");
@@ -144,11 +144,12 @@ bool AirFlow::recover(Props &s, Q &u, bool warm) {
     mixture()->mixtureEnergies(e);
     return e[k];
   };
+  s.iterations = 0;
   try {
     double v = two ? invert([&](double x) { return eval(3000, x, 1); },
-                            s.rho[10] / u[0], 20000., warm ? s.Tv : 3000.)
+                            s.rho[10] / u[0], 20000., warm ? s.Tv : 3000., &s.iterations)
                    : 1000;
-    double t = invert([&](double x) { return eval(x, v, 0); }, energy, inversionMax, warm ? s.T : 3000.);
+    double t = invert([&](double x) { return eval(x, v, 0); }, energy, inversionMax, warm ? s.T : 3000., &s.iterations);
     eval(t, v, 0);
     update(s);
   } catch (const runtime_error &) {

@@ -55,12 +55,27 @@ def run(cmd,file,dest,source=None,ranks=1):
                 continue
         else:
             raise ValueError('no readable checkpoint')
-    if ranks>1 and cmd!='check':
-        from hyperflow.runtime.distributed import distributed
-        distributed(dest,binary,ranks)
-    else:
-        subprocess.run([binary,'input.h5'],cwd=dest,check=True)
+    try:
+        if ranks>1 and cmd!='check':
+            from hyperflow.runtime.distributed import distributed
+            distributed(dest,binary,ranks)
+        else:
+            subprocess.run([binary,'input.h5'],cwd=dest,check=True)
+    except subprocess.CalledProcessError as exc:
+        failures={str(path.relative_to(dest)):path.read_text().strip()
+                  for path in dest.rglob('advance_failure.txt')}
+        issues=['solver_failed']
+        if any('Jacobian' in msg for msg in failures.values()):
+            issues.append('jacobian_failure')
+        failure=dict(debug_pass=False,issues=issues,exit_code=exc.returncode,failures=failures)
+        (dest/'diagnostic.json').write_text(json.dumps(failure,indent=2))
+        raise
     if cmd!='check':
+        from hyperflow.post.diagnose import evaluate
+        with (dest/'history.csv').open() as stream:
+            next(stream, None)
+            if next(stream, None):
+                evaluate(dest)
         post(dest,cleanup=True)
 
 

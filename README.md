@@ -110,3 +110,7 @@ python3 scripts/nonaka.py runs/nonaka-new --output runs/nonaka-new-report
 ```
 
 [时间离散说明](docs/model.md#隐式二阶物理时间) · [时间加密测试](tests/integration/test_bdf2.py)
+
+### 工程监控
+
+`python3 python/hf.py solve` 和 `resume` 在有新步时自动生成 `report/README.md`、`diagnostic.json` 和 `convergence.csv`。在 ParaView 打开 Air 末步 `field.vtu`，按 `fallback_count` 或 `trace_count` 着色可定位回退。二维隐式 Air 可用 `python3 scripts/plot_monitor.py 运行目录 monitor.png` 绘图，另需 Matplotlib。见[指标定义与适用范围](docs/model.md#工程监控)和 [Nonaka 复核](cases/engineering/nonaka/README.md#四类监控复核2026-12-28)。原稳态判据不变，新增诊断独立列出异常。

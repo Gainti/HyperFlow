@@ -1,3 +1,4 @@
+import json
 from test_flow import case
 import subprocess
 import yaml
@@ -36,6 +37,15 @@ def test_frozen(tmp_path,model,geom):
         Tv_T=.8 if '2T' in model else 1,initial=[.1,120,0,0,120000])
     d=tmp_path/'air'
     run('solve',f,d)
+    result=json.loads((d/'diagnostic.json').read_text())
+    assert result['stop_reason']=='step_limit'
+    assert ('Ev' in result['equations'])==model.endswith('2T')
+    assert ('N2+' in result['equations'])==('11' in model)
+    assert result['budget']['N_relative']<1e-12
+    assert result['budget']['O_relative']<1e-12
+    if '11' in model:
+        assert result['budget']['quasineutrality']<1e-14
+    assert 'shock_distance_m' not in result['targets']
     with h5py.File(d/'latest.h5') as ck:
         np.testing.assert_allclose(ck['properties'][:,2],120000,rtol=1e-9)
         np.testing.assert_allclose(ck['U'][:,1],12,rtol=1e-9)
@@ -46,6 +56,7 @@ def test_frozen(tmp_path,model,geom):
         reader.SetFileName(str(d/'volume/field_000003.vtu'))
         reader.Update()
         data=reader.GetOutput().GetCellData()
+        assert data.HasArray('fallback_count') and data.HasArray('limiter_strength')
         assert not data.HasArray('U')
         assert bool(data.HasArray('Y_e'))==('11' in model)
         fractions=[vtk_to_numpy(data.GetArray(i)) for i in range(data.GetNumberOfArrays())

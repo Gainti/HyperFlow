@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import yaml
@@ -97,6 +98,16 @@ def test_trace_implicit(tmp_path):
     run('solve',f,tmp_path/'sgs')
     history=np.genfromtxt(tmp_path/'sgs/history.csv',names=True,delimiter=',')
     assert history['block_fallback_cells'].sum()>0
+    d=tmp_path/'sgs'
+    report=json.loads((d/'diagnostic.json').read_text())
+    cells=np.genfromtxt(d/'cell_health.csv',names=True,delimiter=',',ndmin=1)
+    assert cells['fallback_count'].sum()==history['block_fallback_cells'].sum()
+    assert report['health']['fallback_fraction']==pytest.approx(
+        cells['fallback_count'].sum()/cells['sweeps'].sum())
+    assert 'local_fallback' in report['issues']
+    assert cells['jacobian_condition_estimate'].min()>=1
+    series=np.genfromtxt(d/'convergence.csv',names=True,delimiter=',',ndmin=1)
+    assert series['R_N2'][-1]==pytest.approx(report['equations']['N2'])
 
 
 def probe_balance(*args):

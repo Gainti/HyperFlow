@@ -48,7 +48,8 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
         if (!recover(p, u, !offset)) {
           cerr << "source perturbation cell " << i << " column " << j
                << " eps " << eps << " T " << state[i].T << " Tv " << state[i].Tv << endl;
-          throw runtime_error("source Jacobian perturbation");
+          throw runtime_error("source Jacobian perturbation local cell " + to_string(i) +
+                              " column " + to_string(j));
         }
         if (fluxJac) dp(i,j) = (p.p-state[i].p)/eps;
         S derivative = (localSource(p) - source[i]) / eps;
@@ -62,7 +63,21 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
             (-U(i,1+d)/U(i,0)) * block.col(n-1).head(n-4);
     if (!analytic && fluxJac)
       dp.block<1,3>(i,n-4) = -dp(i,n-1)*U.block<1,3>(i,1)/U(i,0);
+    auto &info = stats[i];
+    ++info.sweeps;
+    info.cfl = cellCfl(i,U(i,0),cfl);
+    // Dimensionless source diagonal relative to the pseudo-time diagonal.
+    info.stiffness = 0;
+    for (int j = 0; j < heavy + int(two); ++j)
+      info.stiffness = max(info.stiffness,
+          abs(block(j,j) - spec[i]*(1/info.cfl + .5))*info.cfl/spec[i]);
     diagonal[i].compute(block);
+    auto pivots = diagonal[i].matrixLU().diagonal().cwiseAbs();
+    if (!block.allFinite() || !(pivots.minCoeff() > 0)) {
+      cerr << "Jacobian failure local cell " << i << endl;
+      throw runtime_error("singular or nonfinite Jacobian local cell " + to_string(i));
+    }
+    info.condition = 1 / max(diagonal[i].rcond(), 1.e-300);
   }
   for (int pass = 0; pass < 2; pass++)
     for (int k = 0; k < N; k++) {
@@ -98,7 +113,7 @@ void AirFlow::implicitSweep(Mat &delta, const Mat &U, const Mat &R, const Mat &C
       }
       change.row(i) += diagonal[i].solve(rhs).transpose();
     }
-  check(change.allFinite(), "implicit solve");
+  check(change.allFinite(), "nonfinite implicit Jacobian solve");
   delta.setZero();
   for (int i = 0; i < N; i++) {
     correction[i].setZero();

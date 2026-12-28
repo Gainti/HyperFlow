@@ -1,6 +1,7 @@
 """Global cell and wall data for ParaView, independent of domain partition."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
+import json
 import h5py
 import numpy as np
 import vtk
@@ -190,6 +191,20 @@ def report(dest,grid,last,step):
                        ('history/monitor.csv','守恒及目标量'),('history/wall.csv','末步壁面数据')]:
         if (dest/path).exists():
             lines.append(f'· [{label}](../{path})')
+    if (dest/'diagnostic.json').exists() and (dest/'convergence.csv').exists():
+        data=json.loads((dest/'diagnostic.json').read_text())
+        lines.extend(['','## 工程收敛监控','',
+                      '[逐步数据](../convergence.csv) · [诊断摘要](../diagnostic.json)','',
+                      f"停止原因 `{data['stop_reason']}`，诊断窗口 {data['window']} 步。",
+                      '稳态调试判据'+('满足' if data['debug_pass'] else '未满足')+'。此判据不评价网格和实验误差。',''])
+        if data['issues']:
+            lines.append('需关注 ' + '、'.join(f'`{v}`' for v in data['issues']))
+        lines.extend(['','| 类别 | 指标 | 数值 |','|---|---|---:|'])
+        for key,title in [('equations','方程残差'),('budget','守恒误差'),('targets','目标量'),
+                          ('drift','窗口漂移'),('health','数值健康')]:
+            for label,value in data[key].items():
+                shown='缺测' if value is None else f'{value:.7g}'
+                lines.append(f'| {title} | {label} | {shown} |')
     lines.extend(['','## 末步单元值范围','','| 变量 | 最小值 | 最大值 |','|---|---:|---:|'])
     for key,unit in [('density','kg/m³'),('speed','m/s'),('Mach','1'),('pressure','Pa'),
                      ('T','K'),('Tv','K'),('ne','1/m³')]:
@@ -197,14 +212,14 @@ def report(dest,grid,last,step):
         if array is not None:
             low,high=array.GetRange()
             lines.append(f'| {key} ({unit}) | {low:.7g} | {high:.7g} |')
-    lines.extend(['','壁面通量对应本步最后一次残差评估，热流正值表示流入固体。变量范围不能用于判定收敛。',''])
+    lines.extend(['','壁面文件对应接受状态，稳态目标量对应更新前的残差评估，热流正值表示流入固体。变量范围不能用于判定收敛。',''])
     (dest/'report/README.md').write_text('\n'.join(lines))
 
 
 def export(dest,cleanup=False):
     for folder in ('volume','surface','history','checkpoints','report'):
         (dest/folder).mkdir(exist_ok=True)
-    for folder,names in [('history',('history.csv','monitor.csv','inner.csv','wall.csv')),
+    for folder,names in [('history',('history.csv','monitor.csv','inner.csv','wall.csv','engineering.csv','cell_health.csv','convergence.csv','diagnostic.json')),
                          ('checkpoints',('latest.h5','previous.h5','input.h5'))]:
         for name in names:
             link=dest/folder/name
@@ -218,6 +233,15 @@ def export(dest,cleanup=False):
                 step=int(ck['state'][0,0])
                 time=float(ck['state'][1,0]) if h['params'][7] in (0,3) else step
                 volume(grid,h,ck)
+                if checkpoint.name=='latest.h5' and (dest/'cell_health.csv').exists():
+                    cells=np.genfromtxt(dest/'cell_health.csv',names=True,delimiter=',',ndmin=1)
+                    ids_sorted=np.argsort(cells['cell_id'])
+                    target=h['cell_id'][:].ravel()
+                    order=np.argsort(np.argsort(target))
+                    rows=ids_sorted[order]
+                    require(np.array_equal(cells['cell_id'][rows],target),'health cell IDs')
+                    for key in cells.dtype.names[4:]:
+                        add(grid,key,cells[key][rows])
                 field=dest/'volume'/f'field_{step:06}.vtu'
                 write(grid,field)
                 index(field.parent,'field',time,field)

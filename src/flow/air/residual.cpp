@@ -19,6 +19,7 @@ void AirFlow::reconstructAir(const Mat &W, const Mat &C, const vector<Stencil> &
   }
 #pragma omp parallel for if (n > 512)
   for (int i = 0; i < owned; ++i) {
+    stats[i].limiter = 0;
     Grad raw;
     reconstruct(i, species, C, ls[i], adj[i], faces, raw, speciesSlope[i], false);
     reconstruct(i, thermal, C, ls[i], adj[i], faces, raw, thermalSlope[i], false);
@@ -38,8 +39,10 @@ void AirFlow::reconstructAir(const Mat &W, const Mat &C, const vector<Stencil> &
         for (int t = 0; t < 5; ++t) {
           if (group == 1 && t > 0 && t < 4) continue;
           double bound = (jump[t] > 0 ? hi : lo)[t] - w[t];
-          if (abs(jump[t]) > abs(bound))
+          if (abs(jump[t]) > abs(bound)) {
+            stats[i].limiter = max(stats[i].limiter, 1 - bound / jump[t]);
             D.row(t) *= bound / jump[t];
+          }
         }
       }
     }

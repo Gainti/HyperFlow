@@ -13,7 +13,13 @@ namespace hyperflow {
 // U[0] is derived from these, including the mass of the neutralizing electrons.
 struct AirFlow {
   using S = Matrix<double, 11, 1>;
+  struct CellStats {
+    int fallback = 0, trace = 0, sweeps = 0;
+    double alpha = 1, cfl = 0, stiffness = 0, condition = 0, limiter = 0;
+  };
+  vector<CellStats> stats;
   struct Props {
+    int iterations = 0;
     S rho = S::Zero();
     double sound = 0, T = 0, Tv = 0, p = 0, ne = 0, alpha = 0, pe = 0;
   };
