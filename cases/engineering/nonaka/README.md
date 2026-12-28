@@ -2,6 +2,25 @@
 
 从均匀来流重新计算，不读旧流场。本页区分短程试验与达到稳态的结果。原 BDF2 结果已撤下。
 
+## 48×48 稳态结果
+
+以 [grid48](grid48/case.yaml) 的 10,000 → 1 为主对照，前 500 步由 0.5 升至 10,000，第 501–1250 步保持目标，随后回到 1。只对 LU-SGS 隐式修正使用这一参数。共 2218 步，最大归一化残差 9.97e-7（NO）、收支 2.91e-8、末段漂移 3.62e-7。累计 558 次整步减半，平均阻尼 0.876，44.0% 单元更新局部回退。不能据此称固定 10,000 能收敛。总热流 4345.54 W，峰值 29.978 MW/m²，仅作辅助诊断。
+
+![图 8 与图 9 对照](results/steady48/comparison.png)
+
+| 对照量 | HyperFlow | Eilmer |
+|---|---:|---:|
+| 近轴 Δ/R | 0.10606（1.25°） | 0.10296（0°） |
+| 近轴最高 T / K | 5553 | 6022 |
+| 近轴最高 Tv / K | 4605 | 4865 |
+
+激波定位半间距约 0.00463 R。对 116 个 Eilmer 共同角度的 Δ/R 平均绝对误差为 0.00397，最大 0.01496。实验上下两侧各 17 点，平均绝对误差分别为 0.01250、0.01038。近轴温度在共同位置的平均绝对误差分别为 251 K 和 390 K，按激波对齐后为 197 K 和 446 K。N 和 NO 的 log10 质量分数平均绝对误差分别为 0.547 和 0.401 个数量级。温度及痕量组分差异仍明显，尚未完成网格或实验验收。
+
+[激波逐点数据](results/steady48/shock-points.csv) · [误差统计](results/steady48/shock-errors.csv) · [驻点线](results/steady48/stagnation.csv) · [双温与五组分误差](results/steady48/profile-errors.csv) · [壁面](results/steady48/wall.csv) · [全方程诊断](results/steady48/diagnostic.json)
+
+![网格和流场](results/steady48/fields.png)
+![迭代历史](results/steady48/convergence.png)
+
 ## 工况与参考量
 
 [Eilmer 2024-07-03 教程 §3.4](https://gdtk.uqcloud.net/pdfs/eilmer-tutorial-guide-2024-07-03.pdf#page=19) 和 [GDTk 2T 输入](https://github.com/gdtk-uq/gdtk/blob/master/examples/lmr/2D/sphere-nonaka/2T/job.lua) 给出半径 7 mm、速度 3490 m/s、压力 4850 Pa、T = Tv = 293 K 的轴对称来流，氮气和氧气质量分数分别为 0.767、0.233。由混合气体状态方程取密度 0.0574374 kg/m³。教程用 Gupta 双温反应、激波拟合和两阶段移动网格，公开输入用滑移壁。HyperFlow 保留 Park93-GDTk、Mutation++ 输运与能量交换、无滑移非催化 300 K 冷壁。模型、壁面及激波处理差异共同影响结果，单次比较不能分离各自贡献。
@@ -10,7 +29,7 @@
 
 ## 网格与判据
 
-[48²](grid48/case.yaml)、[72²](grid72/case.yaml)、[96²](grid96/case.yaml)、[144²](grid144/case.yaml) 分别含 2304、5184、9216、20736 个单元，首层厚度分别为 37.5、25、18.75、12.5 μm。用 python/sphere.py 生成贴体同心网格，等角度覆盖 0–90°，法向几何拉伸至半径 12 mm，轴线对称、赤道外推、外边界远场。采用二阶重构、HLLE、固定网格和 Block LU-SGS 伪时间。每案单进程、单线程，500 步从 CFL 0.5 几何渐增。下表中固定指升阶后目标固定，仍会对非法更新整步减半。局部回退单元使用至多 1 的显式 CFL。
+[48²](grid48/case.yaml)、[72²](grid72/case.yaml)、[96²](grid96/case.yaml)、[144²](grid144/case.yaml) 分别含 2304、5184、9216、20736 个单元，首层厚度分别为 37.5、25、18.75、12.5 μm。用 python/sphere.py 生成贴体同心网格，等角度覆盖 0–90°，法向几何拉伸至半径 12 mm，轴线对称、赤道外推、外边界远场。采用二阶重构、HLLE、固定网格和 Block LU-SGS 伪时间。每案单进程、单线程。主线按网格线数同比延长渐增与切换步数。下表中固定指升阶后目标固定，仍会对非法更新整步减半。局部回退单元使用至多 1 的显式 CFL。
 
 所有方程空间残差取绝对值之和，按各自历史峰值归一化（峰值不超过 1e-14 时保留绝对值），最大值须 ≤ 1e-6。质量、能量净流出除以相应绝对通量和的一半，取绝对值须 ≤ 1e-5。末 200 步总热流、峰值热流、轴向力及峰值电子数密度的极差相对窗口最大绝对值须 ≤ 1e-4。达到步数上限单独标记。只对通过上述检查的同组运行计算加速比。
 
@@ -27,6 +46,8 @@
 从仓库根目录使用启用 AIR_PROBE 的 Release 构建。依赖及速率来源见[项目说明](../../../README.md)。配置 FLOW、GDTK_RATES、MPP_DATA_DIRECTORY 和 PYTHONPATH 后执行。参考提取需 Poppler 的 pdftocairo。脚本只接受指定版本 PDF。每个批次使用新目录，求解失败时保留日志并返回非零，仍可单独生成汇总。
 
 ```bash
+bash scripts/nonaka.sh runs/primary48 --flux --cfl 10000 --finish 1250 1 --steps 6000
+python3 scripts/nonaka.py runs/primary48 --output runs/report48
 python3 scripts/nonaka_reference.py /tmp/nonaka-ref.pdf /tmp/tutorial.csv
 bash scripts/nonaka.sh runs/test-fixed --steps 2000 --cfl 1 2 5 10 20 50 100
 bash scripts/nonaka.sh runs/test-adaptive --adaptive --steps 2000 --cfl 5 20 100

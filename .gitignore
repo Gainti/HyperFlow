@@ -1,4 +1,37 @@
-build*/
-runs/
+# 本地构建和计算输出，保留 cases/ 中的参考网格和精简结果
+/build*/
+/cmake-build-*/
+/runs/
+/CMakeUserPresets.json
+/compile_commands.json
+
+# Python 环境和缓存
+.venv/
+venv/
 __pycache__/
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.ipynb_checkpoints/
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+.cache/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# 本地配置与凭据
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+*.key
+*.pem

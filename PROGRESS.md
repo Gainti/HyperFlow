@@ -4,6 +4,11 @@
 
 更新于 2026-12-28。首版目标是独立求解高超声速热化学非平衡稳态流动，验证壁面气动热、宏观等离子体鞘套和电子数密度，并完成可复现的并行交付。串行 BDF2 已完成基础时间加密测试。
 
+
+### 2026-12-28 部署验证
+
+- 程序功能已支持项目 .venv 和相对路径加载。基础版 CTest 3/3，现有完整版 5/5，后者 pytest 127 通过。待在新机器复验含 MPI 的全新安装。
+- 算例验证完成 two 的 10 步运行检查。此次同步 [Nonaka 既有报告](cases/engineering/nonaka/README.md)，未重新进行网格或实验验证。
 **当前处于 M4 的 Air-5 耦合验证阶段，M5 已开展本地并行测试。** 从网格输入到流场、壁面输出和重启的流程已贯通。当前可用于研究和回归。壁面热流和电子密度仍缺网格收敛证据，实验不确定度缺失，[实验验收标准](references/acceptance.yaml)尚未冻结。
 
 已完成[模块重构](docs/architecture.md)。完整 Release 通过 5/5 项 CTest、113 项 pytest，基础 Release 与 Sanitize 各通过 3/3 项 CTest。见[回归记录](cases/checks/regression/README.md)。

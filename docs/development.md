@@ -3,6 +3,7 @@
 ## 构建与测试
 
 从仓库根目录运行。依赖见 [构建说明](../README.md#构建)。源码移动后使用新构建目录，核对 FLOW 和 CMakeCache.txt。
+先运行 `source scripts/setup/env.sh`。脚本在当前 Bash 中激活仓库的 .venv，并从 runs 下查找外部模型数据。若 CTest 提示缺包，先用 `python3 -m pip check` 和 `python3 -c "import pytest,h5py"` 检查当前解释器。
 
 ```bash
 bash scripts/verify.sh release

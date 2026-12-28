@@ -82,6 +82,18 @@ python python/hf.py solve cases/verification/sod/case.yaml -o runs/archive-check
 
 用 python3 的 runpy.run_path 直接执行 tests/test_case_archive.py 三项检查，均通过。python3 -m compileall -q tests scripts python、scripts 下各 shell 脚本的 bash -n 均退出 0。隔离副本运行 bash scripts/package.sh，解包后 sha256sum -c source.sha256 退出 0，92 项通过，日志 /tmp/hf-case-test-NWyy/package-check.log。
 
+## 2026-12-27 M2 / M4 Nonaka 隐式二阶复算
+
+基于 b3512f5 加已有根目录迁移工作区。原 b、d 分别命名为 grid16x16-wall100um、grid24x24-wall75um。原始实验读图表保留。清除主工作区旧 Nonaka 图表和历史网格研究输出，本轮未从旧结果续算。独立分支及 Git 历史不重写。
+
+脚本首次下载在沙箱内连接失败，git 128、curl 7。外部运行 EIGEN_SOURCE=$HOME/software/src/eigen-3.4.0 JOBS=4 bash scripts/mutation.sh runs/nonaka-deps 构建固定版本 4026765，安装成功。bash scripts/get_rates.sh runs/nonaka-rates 下载成功，系统 Python 缺 h5py 导致校验退出 1。使用 ~/venvs/pyfr/bin/python、PYTHONPATH=$PWD/python:/usr/lib/python3/dist-packages 单独调用 park.load(5)、park.load(11)，两份哈希通过。pytest 在 /tmp/hf-bdf-testlib，单进程单线程，构建命令见算例 README，最终 cmake --build build-nonaka --target flow -j2 返回 0，见 runs/nonaka-implicit/build.log。
+
+旧 LU-SGS 为稳态伪时间，新增固定步长 BDF2、后向 Euler 启动及逐步缺陷记录。直接从来流开始，runs/bdf-test1、2 在首步 400 次修正后未收敛；test6 痕量分密度失败。分别用 python /tmp/hfsteady.py 进行 CFL 2、0.7、0.35 启动试验，前两组残差振荡，0.35 达到调试判据。对应 runs/nonaka-start*、nonaka-warm*、nonaka-safe*。初次两网格物理推进 runs/nonaka-bdf2 均因来流区域近零分密度失败，退出 1。改为限制整个单元修正，保留物理残差和停止条件。16×16 初始化 4200 步后物理推进完成，但最大归一化残差 1.195e-6 高于 1e-6，记录在 runs/nonaka-implicit/check4200。增加到 4600 步重新从头运行。以相同初值和终止时间将 250 步改为 500 步做时间敏感性检查，见 runs/nonaka-implicit/time-check。
+
+最终复算采用 build-nonaka/flow，OMP_NUM_THREADS=1，分别运行 python python/hf.py solve cases/engineering/nonaka/<grid>/case.yaml -o runs/nonaka-implicit/<grid>，grid 为 grid16x16-wall100um、grid24x24-wall75um。两案均退出 0，日志为输出目录同名 .log。共 4850、6750 步（含初始化），内核计时分别 64.908、195.146 s，非同网格性能对照。每案 python python/stagnation.py 和 python python/diagnose.py 传入输出目录，随后 python scripts/nonaka.py runs/nonaka-implicit，均返回 0。两案最大归一化空间残差 3.25e-7、1.93e-7，17 点 Δ/R 平均绝对偏差 0.01187、0.01038。峰值热流仍差 23.7%。归档见 cases/engineering/nonaka/results，物理步检查点仅供后处理，若中断须在新目录从头运行。
+
+针对最终构建，python -m pytest -qs tests/test_bdf2.py tests/test_steady.py tests/test_flow.py::test_sod 通过 19 项。python -m pytest -q -rs tests 通过 89 项，跳过 1 项（未启用 REACTOR）。ctest --test-dir build-nonaka --output-on-failure 通过 4/4。日志在 runs/nonaka-implicit 下的 targeted.log、full.log 和 ctest.log。未启用 MPI。结果对应已存在的根目录迁移工作区及本次改动，不能视为干净提交的独立回归。
+
 ## 2026-12-27 M2/M4 Nonaka 重新建案、稳态推进与 CFL
 
 在 b3512f5 和现有未提交的根目录迁移、BDF2 工作区上开发。上节的双网格报告已撤下，不再作为 M4 验收依据。旧目录移出案例树，未读入任何旧场。从 python/sphere.py 重新生成 48、72、96、144 平方网格，首层 1800/n μm。Poppler 提取 2024-07-03 教程第 23 页图 8、9，参考表与脚本见[报告](cases/engineering/nonaka/README.md)。
@@ -201,3 +213,11 @@ source runs/control-1228/env.sh 后 FLOW=$PWD/build-release/flow、OMP_NUM_THREA
 - 根目录 source runs/control-1228/env.sh，FLOW=build-release/flow，OMP_NUM_THREADS=1，启用 AIR_PROBE、反应、MPI。产物均在 runs/engineering-monitor/。cmake --build build-release -j2 退出 0（build2.log）。python3 -m pytest -q tests/integration/test_{steady,park,air,bdf2}.py 初测 76 通过（target.log）。首次 ctest --test-dir build-release --output-on-failure 遇既有路线图相对路径错误，124 通过 1 失败（ctest.log），修正后 5/5（ctest2.log）。新增异常与缺行测试后 python3 -m pytest -q tests 退出 0，127 通过（pytest.log）。
 - 令 d=runs/engineering-monitor，输入 full.yaml 按算例报告生成，smoke.yaml 仅将步数改为 30。python3 python/hf.py solve $d/full.yaml -o $d/verified 退出 0，verified.log，末版运行与前一版 full 均在 1523 步停止。python3 python/hf.py post -o $d/verified 更新 Markdown。python3 scripts/plot_monitor.py $d/verified cases/engineering/nonaka/results/monitor48.png 退出 0。结果见[算例](cases/engineering/nonaka/README.md#四类监控复核2026-12-28)。
 - python3 python/hf.py solve $d/smoke.yaml -o $d/serial-final 与追加 --ranks 2（另用 mpi-final）均退出 0，同名 .log。初次沙箱 MPI 无法打开 socket（mpi.log，mpirun 255），外部运行通过。逐单元累计与 history 总计相符，2304 个唯一 ID。python3 tests/mpi/mpi_steady.py $d/channel 外部运行退出 0（channel.log），1/2/4 进程 600 步通道热流均 47.3436878624 W。下一步检查三维定位及网格敏感性，未开展实验验收。
+
+### 2026-12-28 · M5 部署与仓库整理
+
+基于 41a8abc，随本次发布同步工作区已有 Nonaka 四套输入、报告、精简数据、开发指南、路线图和旧文档删除。未修改求解器。将 Python 包迁至 .venv，去掉环境脚本中的临时路径，忽略本地环境、缓存、凭据和计算输出。核对 tasks.json，M5 仍为 partial。
+
+- `python3 -m venv .venv`、`.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt`、pip check 通过，安装日志 runs/venv-install.log。
+- 激活 .venv 后执行 `cmake -S . -B build-deploy -DCMAKE_BUILD_TYPE=Release && cmake --build build-deploy -j4 && ctest --test-dir build-deploy --output-on-failure`，退出 0，3/3，pytest 77 通过、50 跳过。日志 build-deploy/Testing/Temporary/LastTest.log。执行 `FLOW=$PWD/build-deploy/flow python python/hf.py solve cases/basic/two/case.yaml -o runs/venv-two`，退出 0，运行 10 步。
+- 现有完整版先使用 /tmp/hf-mutation/data 和 /tmp/hf-audit，随后将两者复制至 runs/mutation-data 和 runs/rates 并核对两份速率文件哈希。重新执行 `source scripts/setup/env.sh && ctest --test-dir build-release --output-on-failure`，两次退出 0，5/5，pytest 127 通过，14 条警告。日志 runs/venv-full.log、runs/venv-full-local.log。现有 C++ 构建仍引用临时外部库，跨机从零部署与 MPI 算例待验。

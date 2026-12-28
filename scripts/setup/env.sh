@@ -1,7 +1,17 @@
-# Source from the repository root in the current development environment.
-export PYTHONPATH="/tmp/hfpy/usr/lib/python3/dist-packages:$PWD/python:${PYTHONPATH:-}"
-export LD_LIBRARY_PATH="/tmp/hfpy/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
-export GDTK_RATES=/tmp/hf-audit
-export MPP_DATA_DIRECTORY=/tmp/hf-mutation/data
-export OMP_NUM_THREADS=1
-export CMAKE_PREFIX_PATH="/tmp/hf-lib:/tmp/hfsun/usr:$HOME/software/lib/petsc:${CMAKE_PREFIX_PATH:-}"
+# Source from the repository root. Keep cluster-provided paths when set.
+if [[ -f .venv/bin/activate ]]; then
+  source .venv/bin/activate
+fi
+export PYTHONPATH="$PWD/python${PYTHONPATH:+:$PYTHONPATH}"
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-1}
+if [[ -d runs/deps/install ]]; then
+  export CMAKE_PREFIX_PATH="$PWD/runs/deps/install${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+fi
+if [[ -d runs/deps/source/data ]]; then
+  export MPP_DATA_DIRECTORY=${MPP_DATA_DIRECTORY:-$PWD/runs/deps/source/data}
+elif [[ -d runs/mutation-data ]]; then
+  export MPP_DATA_DIRECTORY=${MPP_DATA_DIRECTORY:-$PWD/runs/mutation-data}
+fi
+if [[ -d runs/rates ]]; then
+  export GDTK_RATES=${GDTK_RATES:-$PWD/runs/rates}
+fi

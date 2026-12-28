@@ -18,29 +18,56 @@ HyperFlow 是面向高超声速热化学非平衡流动的 C++20 单元中心有
 
 ## 构建
 
-从本目录运行。基础版面向 Ubuntu 24.04，使用系统 HDF5 serial C++，避免混用不同 HDF5 ABI。基础测试默认跳过可选模型。依赖清单见 dependencies.yaml。
+### 1. 获取源码并创建 Python 环境
+
+以下命令适用于 Ubuntu 24.04 x86_64 和 WSL2 的 Ubuntu 24.04，使用 Bash 和 Python 3.12。WSL 下建议在 Linux 主目录中克隆，以保留符号链接。已有源码可跳过克隆，进入仓库根目录即可。
 
 ```bash
-sudo apt install cmake g++ pkg-config libeigen3-dev libhdf5-dev python3-yaml python3-numpy python3-h5py python3-vtk9 python3-pytest python3-matplotlib
-bash scripts/verify.sh release
+sudo apt update
+sudo apt install -y git curl build-essential cmake pkg-config libeigen3-dev libhdf5-dev python3-venv
+git clone https://github.com/Gainti/HyperFlow.git
+cd HyperFlow
+python3 -m venv .venv
+source scripts/setup/env.sh
+python -m pip install --only-binary=:all: -r requirements.txt
+python -m pip check
+python -c 'import sys, h5py, pytest, vtk, yaml, numpy, scipy, matplotlib; print(sys.executable)'
+```
+
+最后一行应显示项目下的 `.venv/bin/python`。以后**每次打开新终端**，在仓库根目录运行 `source scripts/setup/env.sh`。在 VS Code 中执行 “Python: Select Interpreter”，选择 `.venv/bin/python`。CTest 通过当前终端的 PATH 调用 python3，也需要先激活环境。
+
+[requirements.txt](requirements.txt) 固定直接依赖版本，含后处理和测试工具。升级代码后若清单有变化，重新执行安装与检查。不要复制其他机器的虚拟环境或构建缓存。原来手动设置过 PYTHONPATH 的用户，请先移除指向旧 Python 包的路径。
+
+### 2. 编译基础版并运行第一个算例
+
+```bash
+bash scripts/verify.sh release -DAIR_PROBE=OFF -DREACTOR=OFF -DDISTRIBUTED=OFF
 python3 python/hf.py solve cases/basic/two/case.yaml -o runs/two
 ```
 
-完整本地测试另需 git、curl、MPICH、libmetis-dev、libsundials-dev 6.x 和 Mutation++。脚本将外部库和参数保存在 runs 下，不需要系统安装 Mutation++。已有 Eigen 源码可将 EIGEN_SOURCE 指向源码根目录。MPI 包装器和运行器须属于同一实现。
+基础版使用 C++20、OpenMP 和串行 HDF5。预期通过 3 项 CTest，pytest 会跳过需要可选模块的测试。示例运行 10 步，可用 ParaView 打开 `runs/two/field.vtu`，并查看 `runs/two/history.csv`。重复计算请换新输出目录。已有完整版的用户可跳过本节，避免重新配置 `build-release`。
+
+### 3. 可选安装反应流和 MPI 模块
+
+Air-5 需要 Mutation++ 和 GDTk 速率文件，反应器测试使用 SUNDIALS 6.x，分区并行需要 MPI 和 METIS。以下下载、编译步骤只需在首次部署时执行，确保 `runs/deps` 为新目录。版本记录见 [dependencies.yaml](dependencies.yaml)。
 
 ```bash
+sudo apt install -y mpich libmpich-dev libmetis-dev libsundials-dev
 bash scripts/setup/mutation.sh runs/deps
 bash scripts/setup/get_rates.sh runs/rates
-export MPP_DATA_DIRECTORY="$PWD/runs/deps/source/data"
-export GDTK_RATES="$PWD/runs/rates"
-export CMAKE_PREFIX_PATH="$PWD/runs/deps/install:${CMAKE_PREFIX_PATH:-}"
-export OMP_NUM_THREADS=1
-bash scripts/verify.sh release -DAIR_PROBE=ON -DREACTOR=ON -DDISTRIBUTED=ON
-bash scripts/hpc/mpi.sh runs/parallel
-bash scripts/verify.sh sanitize
+source scripts/setup/env.sh
+bash scripts/verify.sh release -DAIR_PROBE=ON -DREACTOR=ON -DDISTRIBUTED=ON \
+  -DMPI_CXX_COMPILER="$(command -v mpicxx.mpich)"
+mpirun --version
 ```
 
-完整构建依赖 Mutation++ 和反应速率数据。临时依赖清理后需按上节重建。脚本默认使用 build-release/flow，FLOW 可覆盖。每次求解指定新目录，避免覆盖有效算例。
+确认 `mpirun` 也来自 MPICH 再执行 `bash scripts/hpc/mpi.sh runs/parallel`。若机器同时安装 Open MPI 和 MPICH，先用集群模块或系统配置统一编译器与启动器。集群使用其他 MPI 时，把上面的编译器路径改为对应的包装器。
+
+本机已有的 Mutation++ 数据也可放在 `runs/mutation-data` 作为备用。环境脚本自动识别 `runs/deps/install`、`runs/deps/source/data` 和 `runs/rates`。使用外部安装时可自行设置 CMAKE_PREFIX_PATH、MPP_DATA_DIRECTORY、GDTK_RATES。清理 runs 前请保留依赖、原始结果和续算检查点。迁移续算需额外传输原算例输入和检查点，Git 不包含本地 runs 目录。
+
+### 4. 日常测试与后处理
+
+默认程序为 `build-release/flow`，可用 FLOW 指向其他构建。基础版可另运行 `bash scripts/verify.sh sanitize`。以下为独立示例，涉及反应的算例请先完成第 3 步。
 
 ```bash
 source scripts/setup/env.sh
@@ -105,7 +132,7 @@ residual_tolerance: 1.0e-4
 [输入、结果和复现说明](cases/engineering/nonaka/README.md)。采用二阶 LU-SGS 稳态推进，固定网格捕捉激波。教程图 8 和图 9 用于对照。输入上限不代表稳定上限。批处理单案使用单线程，求解器要启用 AIR_PROBE 并配置 GDTK_RATES、MPP_DATA_DIRECTORY。失败案保留日志，批处理返回非零。
 
 ```bash
-bash scripts/nonaka.sh runs/nonaka-new --grid 48 --cfl 1 2 5 --steps 2000
+bash scripts/nonaka.sh runs/nonaka-new --grid 48 --flux --cfl 10000 --finish 1250 1 --steps 6000
 python3 scripts/nonaka.py runs/nonaka-new --output runs/nonaka-new-report
 ```
 

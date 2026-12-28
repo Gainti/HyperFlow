@@ -8,11 +8,12 @@ libraries:
   sundials: {version: 6.4.1, license: BSD-3-Clause, use: CVODE}
   mpi: {version: MPICH-5.0.1, license: MPICH, use: halo_exchange}
   metis: {version: 5.1.0, license: Apache-2.0, use: cell_partition}
-python:
+python:  # .venv direct dependencies, see requirements.txt
+  scipy: [1.13.1, BSD-3-Clause]
   numpy: [1.26.4, BSD-3-Clause]
-  h5py: [3.10.0, BSD-3-Clause]
-  pytest: [7.4.4, MIT]
-  PyYAML: [6.0.1, MIT]
-  vtk: [9.1.0, BSD-3-Clause]
-  matplotlib: [3.6.3, Matplotlib]
+  h5py: [3.11.0, BSD-3-Clause]
+  pytest: [8.3.5, MIT]
+  PyYAML: [6.0.2, MIT]
+  vtk: [9.3.1, BSD-3-Clause]
+  matplotlib: [3.9.2, Matplotlib]
 publication: pending_owner_license_attribution_and_dependency_review
